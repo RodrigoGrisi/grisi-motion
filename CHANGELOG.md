@@ -16,6 +16,8 @@
 
 ### Added
 
+- Optional equal line widths per scene with proportional scaling.
+
 - Searchable font menus, optional Windows family discovery and live sample composition in the viewer.
 
 - Ready-to-install JSX, bilingual download instructions and a CI check for stale builds.

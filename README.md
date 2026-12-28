@@ -37,6 +37,8 @@ Each click creates a new 1080 × 1920 composition at 30 fps with one layer per a
 
 By default, Portuguese connectors stay with the next word and trailing punctuation stays attached. For example, **um plano de ação!** becomes two lines, **um plano** and **de ação!**. Enable **Separate short words and punctuation** to animate individual words and trailing punctuation separately. Decimal points stay inside numbers.
 
+Enable **Equal line width** to align both edges of the animated lines in each scene. Shorter lines grow proportionally. For four separate lines with **Não deixe que esses**, also enable **Separate short words and punctuation**.
+
 ## Windows fonts and preview
 
 The portable panel includes seven choices. For a local list, extract the repository ZIP and run `scripts\windows-fonts.cmd` on Windows. Install the generated `dist/windows/GrisiMotion.jsx` instead. Repeat after installing new fonts. The helper uses Windows PowerShell and System.Drawing to embed family names only. The list may differ from the fonts EffectCraft can render.

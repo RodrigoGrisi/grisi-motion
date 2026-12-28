@@ -44,11 +44,13 @@ function addBlock(comp, block, plan) {
         layer.inPoint = word.start / 30;
         layer.outPoint = block.end / 30;
         layers.push(layer);
-        layouts.push(fitWord(layer.sourceRectAtTime(word.start / 30, false), word.role));
+        var rect = layer.sourceRectAtTime(word.start / 30, false);
+        layouts.push(plan.equalWidth ? rect : fitWord(rect, word.role));
     }
+    if (plan.equalWidth) layouts = fitEqualWidth(layouts);
     for (var j = 0; j < layers.length; j++)
-        animateWord(layers[j], block.words[j], block.end, layouts[j], stackWords(layouts, j, plan.longScript), viral,
-            !plan.longScript && j === 0 && layers.length > 1 ? block.words[1].start : undefined);
+        animateWord(layers[j], block.words[j], block.end, layouts[j], stackWords(layouts, j, plan.longScript, plan.equalWidth), viral,
+            !plan.equalWidth && !plan.longScript && j === 0 && layers.length > 1 ? block.words[1].start : undefined);
 }
 
 function generateMotion(plan) {

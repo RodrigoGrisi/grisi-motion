@@ -80,7 +80,7 @@ function readingTime(script) {
     return { hold: hold, minimum: minimum, suggested: Math.max(150, suggested) };
 }
 
-function planMotion(input, seconds, style, fonts, separate) {
+function planMotion(input, seconds, style, fonts, separate, equalWidth) {
     var script = splitScript(input, separate);
     if (!script.groups.length) throw Error("Enter a script.");
     var timing = readingTime(script);
@@ -124,7 +124,7 @@ function planMotion(input, seconds, style, fonts, separate) {
     }
     fonts = fonts || ["Impact"];
     var support = fonts[1] || fonts[0];
-    return { longScript: script.count > 12, fonts: [fonts[0], support, fonts[2] || support], frames: frames, blocks: blocks, style: style };
+    return { equalWidth: !!equalWidth, longScript: script.count > 12, fonts: [fonts[0], support, fonts[2] || support], frames: frames, blocks: blocks, style: style };
 }
 
 // Preserve absolute scene times in the plan and key each nested composition from zero.
@@ -159,16 +159,37 @@ function fitWord(rect, role) {
     };
 }
 
-function stackWords(layouts, index, longScript) {
-    var height = (layouts.length - 1) * 60;
+// Solve for a common ink width using each measured line's aspect ratio.
+// Leave space for the 6% Viral overshoot and the entrance movement.
+function fitEqualWidth(rects) {
+    var heightPerPixel = 0;
+    for (var i = 0; i < rects.length; i++) {
+        var rect = rects[i];
+        if (!(rect.width > 0 && rect.height > 0)) throw Error("Cannot measure text.");
+        heightPerPixel += rect.height / rect.width;
+    }
+    var width = Math.min(810, (1060 - 36 * (rects.length - 1)) / heightPerPixel);
+    return rects.map(function (r) {
+        var ratio = width / r.width;
+        if (ratio < 0.25) throw Error("Shorten this line or disable Equal line width.");
+        return {
+            width: width, height: r.height * ratio, size: 100 * ratio,
+            anchor: [r.left + r.width / 2, r.top + r.height / 2, 0]
+        };
+    });
+}
+
+function stackWords(layouts, index, longScript, equalWidth) {
+    var gap = equalWidth ? 36 : 60;
+    var height = (layouts.length - 1) * gap;
     var before = 0;
     for (var i = 0; i < layouts.length; i++) {
         height += layouts[i].height;
-        if (i < index) before += layouts[i].height + 60;
+        if (i < index) before += layouts[i].height + gap;
     }
     var item = layouts[index];
     var x = !longScript && index % 2 ? 930 - item.width / 2 : 150 + item.width / 2;
-    return [layouts.length === 1 ? 540 : x, 864 - height / 2 + before + item.height / 2, 0];
+    return [equalWidth || layouts.length === 1 ? 540 : x, 864 - height / 2 + before + item.height / 2, 0];
 }
 
 function previewLine(text) {

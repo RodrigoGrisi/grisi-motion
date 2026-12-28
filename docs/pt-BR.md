@@ -39,6 +39,8 @@ Cole o roteiro no campo abaixo dos controles. O painel indica palavras, cenas e 
 
 Por padrão, **um plano de ação!** vira duas linhas, **um plano** e **de ação!**. Marque **Separate short words and punctuation** para animar palavras e sinais finais separadamente. Pontos e vírgulas entre algarismos permanecem no número.
 
+Marque **Equal line width** para alinhar as duas bordas das linhas de cada cena. As linhas curtas crescem proporcionalmente. Para obter quatro linhas com **Não deixe que esses**, marque também **Separate short words and punctuation**.
+
 ## Fontes do Windows e prévia
 
 O painel portátil inclui sete opções. Para listar as fontes locais, extraia o ZIP do repositório, execute `scripts\windows-fonts.cmd` e instale o arquivo gerado em `dist/windows/GrisiMotion.jsx`. Repita após instalar novas fontes. O utilitário usa o PowerShell e o System.Drawing para incluir somente os nomes das famílias. Algumas podem não estar disponíveis no EffectCraft.

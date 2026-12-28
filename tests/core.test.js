@@ -112,3 +112,17 @@ test("optional punctuation rows leave numbers intact", () => {
         ["um", "plano", ",", "de", "ação", "!", "7.2", "?"]);
     assert.equal(script.count, 5);
 });
+
+test("equal-width stacks preserve aspect ratios and reserve space for motion", () => {
+    const rects = [240, 400, 290, 450].map(width => ({width, height: 160, left: -40, top: -100}));
+    const lines = core.fitEqualWidth(rects);
+    for (const [i, line] of lines.entries()) {
+        const [x, y] = core.stackWords(lines, i, true, true);
+        assert.equal(x, 540);
+        assert.equal(line.width, lines[0].width);
+        assert.ok(Math.abs(line.height / line.width - 160 / rects[i].width) < 1e-6);
+        assert.ok(line.width * 1.06 <= 864);
+        assert.ok(y - line.height * 0.53 >= 288 && y + line.height * 0.53 + 4 <= 1440);
+    }
+    assert.throws(() => core.fitEqualWidth([{width: 0, height: 50}]));
+});

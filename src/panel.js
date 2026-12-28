@@ -78,6 +78,8 @@ function showPanel(root) {
     count.onChange = updateFonts;
     var separate = ui.add("checkbox", undefined, "Separate short words and punctuation");
     separate.value = false;
+    var equalWidth = ui.add("checkbox", undefined, "Equal line width");
+    equalWidth.value = false;
     var button = ui.add("button", undefined, "Generate Motion");
     var summary = ui.add("statictext", undefined, "Script  /  Paste text below");
     // Keep the growing multiline control last so it cannot cover settings.
@@ -98,7 +100,7 @@ function showPanel(root) {
                 chosen.push(selectors[j].selection.text);
             }
             stopPreview();
-            generateMotion(planMotion(input.text, duration.text, style.selection.text, chosen, separate.value));
+            generateMotion(planMotion(input.text, duration.text, style.selection.text, chosen, separate.value, equalWidth.value));
         } catch (error) {
             alert(error.message);
         }

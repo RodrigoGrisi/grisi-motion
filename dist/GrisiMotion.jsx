@@ -81,7 +81,7 @@ function readingTime(script) {
     return { hold: hold, minimum: minimum, suggested: Math.max(150, suggested) };
 }
 
-function planMotion(input, seconds, style, fonts, separate) {
+function planMotion(input, seconds, style, fonts, separate, equalWidth) {
     var script = splitScript(input, separate);
     if (!script.groups.length) throw Error("Enter a script.");
     var timing = readingTime(script);
@@ -125,7 +125,7 @@ function planMotion(input, seconds, style, fonts, separate) {
     }
     fonts = fonts || ["Impact"];
     var support = fonts[1] || fonts[0];
-    return { longScript: script.count > 12, fonts: [fonts[0], support, fonts[2] || support], frames: frames, blocks: blocks, style: style };
+    return { equalWidth: !!equalWidth, longScript: script.count > 12, fonts: [fonts[0], support, fonts[2] || support], frames: frames, blocks: blocks, style: style };
 }
 
 // Preserve absolute scene times in the plan and key each nested composition from zero.
@@ -160,16 +160,37 @@ function fitWord(rect, role) {
     };
 }
 
-function stackWords(layouts, index, longScript) {
-    var height = (layouts.length - 1) * 60;
+// Solve for a common ink width using each measured line's aspect ratio.
+// Leave space for the 6% Viral overshoot and the entrance movement.
+function fitEqualWidth(rects) {
+    var heightPerPixel = 0;
+    for (var i = 0; i < rects.length; i++) {
+        var rect = rects[i];
+        if (!(rect.width > 0 && rect.height > 0)) throw Error("Cannot measure text.");
+        heightPerPixel += rect.height / rect.width;
+    }
+    var width = Math.min(810, (1060 - 36 * (rects.length - 1)) / heightPerPixel);
+    return rects.map(function (r) {
+        var ratio = width / r.width;
+        if (ratio < 0.25) throw Error("Shorten this line or disable Equal line width.");
+        return {
+            width: width, height: r.height * ratio, size: 100 * ratio,
+            anchor: [r.left + r.width / 2, r.top + r.height / 2, 0]
+        };
+    });
+}
+
+function stackWords(layouts, index, longScript, equalWidth) {
+    var gap = equalWidth ? 36 : 60;
+    var height = (layouts.length - 1) * gap;
     var before = 0;
     for (var i = 0; i < layouts.length; i++) {
         height += layouts[i].height;
-        if (i < index) before += layouts[i].height + 60;
+        if (i < index) before += layouts[i].height + gap;
     }
     var item = layouts[index];
     var x = !longScript && index % 2 ? 930 - item.width / 2 : 150 + item.width / 2;
-    return [layouts.length === 1 ? 540 : x, 864 - height / 2 + before + item.height / 2, 0];
+    return [equalWidth || layouts.length === 1 ? 540 : x, 864 - height / 2 + before + item.height / 2, 0];
 }
 
 function previewLine(text) {
@@ -232,11 +253,13 @@ function addBlock(comp, block, plan) {
         layer.inPoint = word.start / 30;
         layer.outPoint = block.end / 30;
         layers.push(layer);
-        layouts.push(fitWord(layer.sourceRectAtTime(word.start / 30, false), word.role));
+        var rect = layer.sourceRectAtTime(word.start / 30, false);
+        layouts.push(plan.equalWidth ? rect : fitWord(rect, word.role));
     }
+    if (plan.equalWidth) layouts = fitEqualWidth(layouts);
     for (var j = 0; j < layers.length; j++)
-        animateWord(layers[j], block.words[j], block.end, layouts[j], stackWords(layouts, j, plan.longScript), viral,
-            !plan.longScript && j === 0 && layers.length > 1 ? block.words[1].start : undefined);
+        animateWord(layers[j], block.words[j], block.end, layouts[j], stackWords(layouts, j, plan.longScript, plan.equalWidth), viral,
+            !plan.equalWidth && !plan.longScript && j === 0 && layers.length > 1 ? block.words[1].start : undefined);
 }
 
 function generateMotion(plan) {
@@ -381,6 +404,8 @@ function showPanel(root) {
     count.onChange = updateFonts;
     var separate = ui.add("checkbox", undefined, "Separate short words and punctuation");
     separate.value = false;
+    var equalWidth = ui.add("checkbox", undefined, "Equal line width");
+    equalWidth.value = false;
     var button = ui.add("button", undefined, "Generate Motion");
     var summary = ui.add("statictext", undefined, "Script  /  Paste text below");
     // Keep the growing multiline control last so it cannot cover settings.
@@ -401,7 +426,7 @@ function showPanel(root) {
                 chosen.push(selectors[j].selection.text);
             }
             stopPreview();
-            generateMotion(planMotion(input.text, duration.text, style.selection.text, chosen, separate.value));
+            generateMotion(planMotion(input.text, duration.text, style.selection.text, chosen, separate.value, equalWidth.value));
         } catch (error) {
             alert(error.message);
         }

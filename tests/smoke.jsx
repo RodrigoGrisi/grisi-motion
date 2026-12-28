@@ -9,23 +9,23 @@ for (var n = 0; n < 3; n++) {
     check(panel.children[6].visible === (n > 0) && panel.children[7].visible === (n > 1), "font rows " + n);
 }
 check(!panel.children[8].value, "grouped by default");
-panel.children[11].text = "um plano de ação !";
-panel.children[9].onClick();
+panel.children[12].text = "um plano de ação !";
+panel.children[10].onClick();
 var grouped = app.project.activeItem;
 check(grouped.numLayers === 2, "grouped connectors");
 panel.children[8].value = true;
 panel.children[8].onClick();
-panel.children[11].text = "um plano de ação!";
-panel.children[9].onClick();
+panel.children[12].text = "um plano de ação!";
+panel.children[10].onClick();
 check(app.project.activeItem.numLayers === 5, "separate punctuation and connectors");
-panel.children[11].text = "Você sabe das novidades do wordpress 7.2";
+panel.children[12].text = "Você sabe das novidades do wordpress 7.2";
 panel.children[3].text = "3";
-panel.children[9].onClick();
+panel.children[10].onClick();
 var comp = app.project.activeItem;
 check(comp && comp.width === 1080 && comp.height === 1920 && comp.numLayers === 7, "composition");
 var layer = comp.layer(1);
 var group = layer.property("ADBE Transform Group");
-check(Math.abs(layer.inPoint - planMotion(panel.children[11].text, 3, "Viral", null, true).blocks[1].words[2].start / 30) < 0.001 && layer.outPoint === 3, "timing");
+check(Math.abs(layer.inPoint - planMotion(panel.children[12].text, 3, "Viral", null, true).blocks[1].words[2].start / 30) < 0.001 && layer.outPoint === 3, "timing");
 check(group.property("ADBE Scale").numKeys === 3, "scale");
 var opacity = group.property("ADBE Opacity");
 check(opacity.numKeys === 2 && Math.abs(opacity.keyTime(1) - layer.inPoint) < 0.001 && opacity.keyValue(2) === 100, "opacity");
@@ -33,11 +33,11 @@ var other = generateMotion(planMotion("Você sabe das novidades do wordpress 7.2
 check(other.id !== comp.id && other.duration === 3.5 && comp.numLayers === 7, "independent compositions");
 panel.children[8].value = false;
 var paragraph = "Você sabia que o WordPress recebeu uma nova atualização?\n";
-panel.children[11].text = paragraph.repeat(15);
-panel.children[11].onChanging();
-check(panel.children[10].text.indexOf("135 words") >= 0, "script summary");
+panel.children[12].text = paragraph.repeat(15);
+panel.children[12].onChanging();
+check(panel.children[11].text.indexOf("135 words") >= 0, "script summary");
 panel.children[3].text = "Auto";
-panel.children[9].onClick();
+panel.children[10].onClick();
 var longComp = app.project.activeItem;
 check(longComp.numLayers === 15 && longComp.duration > 60, "long script");
 for (var p = 1; p <= 15; p++) {
@@ -47,9 +47,8 @@ for (var p = 1; p <= 15; p++) {
     check(Math.abs(nested.startTime - nested.inPoint) < 0.001, "paragraph offset");
     if (p > 1) check(Math.abs(nested.outPoint - longComp.layer(p - 1).inPoint) < 0.001, "continuity");
 }
-writeLn("Grisi Motion smoke passed");
 var picker = panel.children[5].children;
-panel.children[11].text = "Seu site está lento?\nTexto adicional";
+panel.children[12].text = "Seu site está lento?\nTexto adicional";
 picker[1].text = "georg";
 picker[1].onChanging();
 check(picker[2].selection.text === "Georgia", "search results");
@@ -62,3 +61,24 @@ picker[1].onChanging();
 picker[2].onChange();
 check(app.project.activeItem.id === previewComp.id && previewText.value.font === "Impact", "live font");
 picker[3].onClick();
+count.selection = 0;
+count.onChange();
+panel.children[1].selection = 1;
+panel.children[8].value = true;
+panel.children[9].value = true;
+panel.children[12].text = "Não deixe que esses";
+panel.children[10].onClick();
+var poster = app.project.activeItem;
+check(poster.numLayers === 4, "four poster lines");
+var firstWidth;
+for (var row = 1; row <= 4; row++) {
+    var line = poster.layer(row);
+    var transform = line.property("ADBE Transform Group");
+    var size = transform.property("ADBE Scale");
+    var finalSize = size.keyValue(size.numKeys);
+    var width = line.sourceRectAtTime(4, false).width * finalSize[0] / 100;
+    if (row === 1) firstWidth = width;
+    check(Math.abs(width - firstWidth) < 1 && finalSize[0] === finalSize[1], "uniform width");
+    check(transform.property("ADBE Position").keyValue(3)[0] === 540, "centered line");
+}
+writeLn("Grisi Motion smoke passed");
