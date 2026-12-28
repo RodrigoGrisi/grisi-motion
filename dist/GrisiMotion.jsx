@@ -207,6 +207,60 @@ function matchingFonts(families, query) {
     });
 }
 
+function srtSeconds(value) {
+    var parts = /^(\d{2}):([0-5]\d):([0-5]\d),(\d{3})$/.exec(value);
+    if (!parts) throw Error("Invalid SRT timestamp: " + value);
+    return +parts[1] * 3600 + +parts[2] * 60 + +parts[3] + +parts[4] / 1000;
+}
+
+function captionCues(input, timed, duration, fps) {
+    var text = input.trim().replace(/\r\n?/g, "\n");
+    if (!text) throw Error("Paste captions first.");
+    if (!timed) {
+        if (text.indexOf("-->") >= 0) throw Error("Select SRT to use timestamps.");
+        var plan = planMotion(text, duration, "Minimal");
+        return plan.blocks.map(function (block) {
+            return {
+                text: block.words.map(function (word) { return word.text; }).join(" "),
+                start: duration * block.start / plan.frames,
+                end: duration * block.end / plan.frames
+            };
+        });
+    }
+    var previous = 0;
+    return text.split(/\n[ \t]*\n+/).map(function (chunk, index) {
+        var lines = chunk.trim().split("\n");
+        if (/^\d+$/.test(lines[0].trim())) lines.shift();
+        var times = (lines.shift() || "").trim().split(/\s*-->\s*/);
+        var body = lines.join(" ").trim();
+        if (times.length !== 2 || !body || body.indexOf("-->") >= 0)
+            throw Error("Invalid SRT cue " + (index + 1) + ". Separate cues with a blank line.");
+        var start = srtSeconds(times[0]);
+        var end = srtSeconds(times[1]);
+        if (start < previous || end > duration + 0.0005 || end - start < 1 / fps - 0.0005)
+            throw Error("Check cue " + (index + 1) + " for overlap, length or video duration.");
+        previous = end;
+        return { text: body, start: start, end: Math.min(duration, end) };
+    });
+}
+
+function captionLines(text) {
+    var words = text.split(/\s+/);
+    if (text.length <= 26 || words.length === 1) return text;
+    var best = 1;
+    var length = 0;
+    var distance = Infinity;
+    for (var i = 1; i < words.length; i++) {
+        length += words[i - 1].length + 1;
+        var delta = Math.abs(length - text.length / 2);
+        if (delta < distance) {
+            best = i;
+            distance = delta;
+        }
+    }
+    return words.slice(0, best).join(" ") + "\n" + words.slice(best).join(" ");
+}
+
 // Frames are local to the composition containing this word.
 function effectTracks(start, end, layout, target, index, fx) {
     var duration = { Fast: 6, Medium: 9, Smooth: 14 }[fx.speed];
@@ -257,6 +311,47 @@ function effectTracks(start, end, layout, target, index, fx) {
         }
     }
     return tracks;
+}
+
+function generateCaptions(input, timed, font, bottom) {
+    var video = app.project.activeItem;
+    if (!(video instanceof CompItem)) throw Error("Open the video composition first.");
+    var cues = captionCues(input, timed, video.duration, video.frameRate);
+    var w = video.width, h = video.height;
+    app.beginUndoGroup("Grisi Motion captions");
+    var comp;
+    try {
+        comp = app.project.items.addComp("Grisi Captions - " + video.name, w, h,
+            video.pixelAspect, video.duration, video.frameRate);
+        comp.layers.add(video);
+        for (var i = 0; i < cues.length; i++) {
+            var cue = cues[i];
+            var doc = new TextDocument(captionLines(cue.text));
+            doc.font = font;
+            doc.fontSize = Math.min(w * 0.069, h * 0.075);
+            doc.fillColor = [1, 1, 1];
+            doc.applyStroke = true;
+            doc.strokeColor = [0, 0, 0];
+            doc.strokeWidth = doc.fontSize * 0.065;
+            var layer = comp.layers.addText(doc);
+            layer.inPoint = cue.start;
+            layer.outPoint = cue.end;
+            var rect = layer.sourceRectAtTime(cue.start, false);
+            var size = Math.min(100, 84 * w / rect.width, 18 * h / rect.height);
+            if (!(rect.width > 0 && rect.height > 0 && size >= 50))
+                throw Error("Shorten caption " + (i + 1) + " to fit.");
+            var group = layer.property("ADBE Transform Group");
+            group.property("ADBE Anchor Point").setValue([rect.left + rect.width / 2, rect.top + rect.height, 0]);
+            group.property("ADBE Position").setValue([w / 2, h * (1 - bottom), 0]);
+            group.property("ADBE Scale").setValue([size, size, 100]);
+        }
+        comp.openInViewer();
+        return comp;
+    } catch (error) {
+        throw Error(error.message + (comp ? " Partial composition created. Use Undo." : ""));
+    } finally {
+        app.endUndoGroup();
+    }
 }
 
 function animateWord(layer, word, end, layout, target, viral, nextStart) {
@@ -398,6 +493,33 @@ function renderFontPreview(state, family, sample) {
     }
 }
 
+function captionsPanel(tab, families, stopPreview) {
+    tab.orientation = "column";
+    tab.alignChildren = ["fill", "top"];
+    tab.add("statictext", undefined, "Open your video composition before generating.");
+    var mode = tab.add("dropdownlist", undefined, ["SRT - use timestamps", "Plain text - estimate timing"]);
+    mode.selection = 0;
+    tab.add("statictext", undefined, "Estimated timing does not follow speech.");
+    var font = tab.add("dropdownlist", undefined, families);
+    font.selection = Math.max(0, families.indexOf("Arial Black"));
+    tab.add("statictext", undefined, "Bottom margin");
+    var margin = tab.add("dropdownlist", undefined, ["10%", "15%", "20%", "25%"]);
+    margin.selection = 2;
+    var button = tab.add("button", undefined, "Generate Captions");
+    tab.add("statictext", undefined, "Paste SRT or plain text below");
+    var input = tab.add("edittext", undefined, "", { multiline: true });
+    input.preferredSize = [320, 260];
+    button.onClick = function () {
+        try {
+            stopPreview();
+            generateCaptions(input.text, mode.selection.index === 0,
+                font.selection.text, parseInt(margin.selection.text, 10) / 100);
+        } catch (error) {
+            alert(error.message);
+        }
+    };
+}
+
 function effectsPanel(tab, generate) {
     tab.orientation = "column";
     tab.alignChildren = ["fill", "top"];
@@ -449,11 +571,32 @@ function showPanel(root) {
     var windowRoot = docked ? root : new Window("palette", "Grisi Motion");
     windowRoot.orientation = "column";
     windowRoot.alignChildren = ["fill", "top"];
-    var tabs = windowRoot.add("tabbedpanel");
-    tabs.alignment = ["fill", "top"];
-    var ui = tabs.add("tab", undefined, "Compose");
-    var effects = tabs.add("tab", undefined, "Effects");
-    tabs.selection = ui;
+    // A separate row avoids the docked tabbedpanel drawing its header over the page.
+    windowRoot.spacing = 12;
+    var navigation = windowRoot.add("group");
+    navigation.orientation = "row";
+    navigation.alignment = ["fill", "top"];
+    var pages = [];
+    function selectPage(index) {
+        for (var i = 0; i < pages.length; i++) {
+            pages[i].visible = i === index;
+            navigation.children[i].enabled = i !== index;
+        }
+        windowRoot.layout.layout(true);
+    }
+    function addPage(title) {
+        var index = pages.length;
+        var button = navigation.add("button", undefined, title);
+        button.preferredSize = [96, 30];
+        button.onClick = function () { selectPage(index); };
+        var page = windowRoot.add("group");
+        page.alignment = ["fill", "top"];
+        pages.push(page);
+        return page;
+    }
+    var ui = addPage("Compose");
+    var effects = addPage("Effects");
+    var captions = addPage("Captions");
     ui.orientation = "column";
     ui.alignChildren = ["fill", "top"];
     ui.add("statictext", undefined, "GRISI MOTION    /    Grisicode");
@@ -560,10 +703,12 @@ function showPanel(root) {
             alert(error.message);
         }
     };
+    captionsPanel(captions, families, stopPreview);
     var readEffects = effectsPanel(effects, button.onClick);
     updateFonts();
+    selectPage(0);
     if (!docked) windowRoot.show();
-    return tabs;
+    return windowRoot;
 }
 
 showPanel(root);

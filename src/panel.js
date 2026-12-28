@@ -1,3 +1,30 @@
+function captionsPanel(tab, families, stopPreview) {
+    tab.orientation = "column";
+    tab.alignChildren = ["fill", "top"];
+    tab.add("statictext", undefined, "Open your video composition before generating.");
+    var mode = tab.add("dropdownlist", undefined, ["SRT - use timestamps", "Plain text - estimate timing"]);
+    mode.selection = 0;
+    tab.add("statictext", undefined, "Estimated timing does not follow speech.");
+    var font = tab.add("dropdownlist", undefined, families);
+    font.selection = Math.max(0, families.indexOf("Arial Black"));
+    tab.add("statictext", undefined, "Bottom margin");
+    var margin = tab.add("dropdownlist", undefined, ["10%", "15%", "20%", "25%"]);
+    margin.selection = 2;
+    var button = tab.add("button", undefined, "Generate Captions");
+    tab.add("statictext", undefined, "Paste SRT or plain text below");
+    var input = tab.add("edittext", undefined, "", { multiline: true });
+    input.preferredSize = [320, 260];
+    button.onClick = function () {
+        try {
+            stopPreview();
+            generateCaptions(input.text, mode.selection.index === 0,
+                font.selection.text, parseInt(margin.selection.text, 10) / 100);
+        } catch (error) {
+            alert(error.message);
+        }
+    };
+}
+
 function effectsPanel(tab, generate) {
     tab.orientation = "column";
     tab.alignChildren = ["fill", "top"];
@@ -49,11 +76,32 @@ function showPanel(root) {
     var windowRoot = docked ? root : new Window("palette", "Grisi Motion");
     windowRoot.orientation = "column";
     windowRoot.alignChildren = ["fill", "top"];
-    var tabs = windowRoot.add("tabbedpanel");
-    tabs.alignment = ["fill", "top"];
-    var ui = tabs.add("tab", undefined, "Compose");
-    var effects = tabs.add("tab", undefined, "Effects");
-    tabs.selection = ui;
+    // A separate row avoids the docked tabbedpanel drawing its header over the page.
+    windowRoot.spacing = 12;
+    var navigation = windowRoot.add("group");
+    navigation.orientation = "row";
+    navigation.alignment = ["fill", "top"];
+    var pages = [];
+    function selectPage(index) {
+        for (var i = 0; i < pages.length; i++) {
+            pages[i].visible = i === index;
+            navigation.children[i].enabled = i !== index;
+        }
+        windowRoot.layout.layout(true);
+    }
+    function addPage(title) {
+        var index = pages.length;
+        var button = navigation.add("button", undefined, title);
+        button.preferredSize = [96, 30];
+        button.onClick = function () { selectPage(index); };
+        var page = windowRoot.add("group");
+        page.alignment = ["fill", "top"];
+        pages.push(page);
+        return page;
+    }
+    var ui = addPage("Compose");
+    var effects = addPage("Effects");
+    var captions = addPage("Captions");
     ui.orientation = "column";
     ui.alignChildren = ["fill", "top"];
     ui.add("statictext", undefined, "GRISI MOTION    /    Grisicode");
@@ -160,8 +208,10 @@ function showPanel(root) {
             alert(error.message);
         }
     };
+    captionsPanel(captions, families, stopPreview);
     var readEffects = effectsPanel(effects, button.onClick);
     updateFonts();
+    selectPage(0);
     if (!docked) windowRoot.show();
-    return tabs;
+    return windowRoot;
 }

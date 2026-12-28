@@ -35,7 +35,13 @@ Cada clique cria uma composição nova de 1080 × 1920 a 30 fps com uma camada p
 
 Cole o roteiro no campo abaixo dos controles. O painel indica palavras, cenas e duração automática estimada. Cada linha não vazia conta como um parágrafo. Com dois ou mais parágrafos, a timeline principal mostra uma pré-composição por parágrafo. Abra cada uma para editar as palavras. Com um único parágrafo, as palavras ficam na composição principal. Acima de 12 palavras, o texto se alinha à esquerda e a última palavra de cada cena tem ao menos um segundo em tela, incluindo a entrada. Se a duração for curta demais, o aviso informa o mínimo.
 
-[SRT](../examples/intro.srt), pré-visualização, presets personalizados e variações ficam para etapas futuras.
+## Legendar um vídeo
+
+1. Abra a composição com o vídeo. Confira qual está ativa, principalmente após uma prévia de fontes.
+2. Em **Captions**, cole o conteúdo de um [SRT](../examples/intro.srt) para manter os tempos e as pausas. Com **Plain text**, o painel estima os tempos pela duração da composição. Nenhum desses modos escuta o áudio.
+3. Escolha a fonte e a margem inferior. Clique em **Generate Captions**. A nova composição inclui a original e as legendas editáveis em branco com contorno preto. Para gerar outra versão, reabra a original.
+
+Use intervalos sem sobreposição e dentro da duração do vídeo. Cada trecho é redistribuído em até duas linhas. Divida trechos longos demais. A [transcrição local](transcription.md) está em estudo.
 
 Por padrão, **um plano de ação!** vira duas linhas, **um plano** e **de ação!**. Marque **Separate short words and punctuation** para animar palavras e sinais finais separadamente. Pontos e vírgulas entre algarismos permanecem no número.
 
@@ -43,7 +49,7 @@ Marque **Equal line width** para alinhar as duas bordas das linhas de cada cena.
 
 ## Combinar efeitos
 
-Escreva o roteiro e escolha a tipografia em **Compose**. Em **Effects**, escolha Punch (impacto e redução), Editorial (lados alternados e saída para cima) ou Signal (deslocamentos horizontais rápidos). Ajuste movimento, escala, velocidade da entrada, saída e fade. Alterar um controle ativa a combinação para todas as cenas. Desmarque **Use custom effects** para recuperar a animação original de Viral ou Minimal. Gere por qualquer aba.
+Escreva o roteiro e escolha a tipografia em **Compose**. Em **Effects**, escolha Punch (impacto e redução), Editorial (lados alternados e saída para cima) ou Signal (deslocamentos horizontais rápidos). Ajuste movimento, escala, velocidade da entrada, saída e fade. Alterar um controle ativa a combinação para todas as cenas. Desmarque **Use custom effects** para recuperar a animação original de Viral ou Minimal. Use os botões superiores para alternar entre Compose, Effects e Captions. Gere a animação em Compose ou Effects.
 
 ## Fontes do Windows e prévia
 

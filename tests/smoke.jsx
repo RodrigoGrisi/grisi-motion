@@ -1,8 +1,17 @@
 function check(ok, message) {
     if (!ok) throw Error(message);
 }
-var tabs = showPanel(root);
-var panel = tabs.children[0];
+var windowRoot = showPanel(root);
+var navigation = windowRoot.children[0];
+var panel = windowRoot.children[1];
+function checkPage(index) {
+    for (var i = 0; i < 3; i++) {
+        check(windowRoot.children[i + 1].visible === (i === index), "page visibility " + i);
+        check(navigation.children[i].enabled === (i !== index), "navigation state " + i);
+    }
+}
+check(navigation.children.length === 3, "all navigation buttons");
+checkPage(0);
 var count = panel.children[4];
 for (var n = 0; n < 3; n++) {
     count.selection = n;
@@ -82,8 +91,9 @@ for (var row = 1; row <= 4; row++) {
     check(Math.abs(width - firstWidth) < 1 && finalSize[0] === finalSize[1], "uniform width");
     check(transform.property("ADBE Position").keyValue(3)[0] === 540, "centered line");
 }
-var fx = tabs.children[1];
-tabs.selection = fx;
+var fx = windowRoot.children[2];
+navigation.children[1].onClick();
+checkPage(1);
 for (var mix = 0; mix < 3; mix++) {
     fx.children[2].children[mix].onClick();
     fx.children[13].onClick();
@@ -95,4 +105,26 @@ for (var mix = 0; mix < 3; mix++) {
     check(props.property("ADBE Scale").numKeys === [5,0,2][mix], "scale mix " + mix);
     check(props.property("ADBE Opacity").numKeys === [2,4,0][mix], "opacity mix " + mix);
 }
+var video = app.project.items.addComp("Sample", 1080, 1920, 1, 6, 24);
+video.layers.addSolid([0.22, 0.43, 0.65], "Blue", 1080, 1920, 1);
+video.openInViewer();
+var captions = windowRoot.children[3];
+navigation.children[2].onClick();
+checkPage(2);
+captions.children[1].selection = 1;
+captions.children[8].text = "Um vídeo com uma nova legenda.";
+captions.children[6].onClick();
+var estimated = app.project.activeItem;
+check(estimated.id !== video.id && estimated.layer(1).outPoint === 6, "estimated caption duration");
+video.openInViewer();
+captions.children[1].selection = 0;
+captions.children[8].text = "1\n00:00:00,500 --> 00:00:02,000\nIdeias\n\n2\n00:00:03,000 --> 00:00:05,000\nUma legenda para o seu vídeo vertical.";
+captions.children[6].onClick();
+var subtitled = app.project.activeItem;
+check(subtitled.numLayers === 3 && video.numLayers === 1, "caption composition");
+check(subtitled.frameRate === 24 && subtitled.layer(3).source.id === video.id, "video source");
+check(subtitled.layer(2).outPoint === 2 && subtitled.layer(1).inPoint === 3, "caption gap");
+navigation.children[0].onClick();
+checkPage(0);
+check(panel.children[12].text === "Não deixe que esses", "preserve script across sections");
 writeLn("Grisi Motion smoke passed");

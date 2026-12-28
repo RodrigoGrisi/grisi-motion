@@ -33,7 +33,15 @@ If the folder exists and the file is missing, copy `GrisiMotion.jsx` into it. Re
 
 With the sample phrase, Viral and five seconds, you should see a new composition named **Grisi Motion - Viral** with three staggered text layers. Move the playhead to one second to see the yellow text. The first frame is transparent.
 
-Each click creates a new 1080 × 1920 composition at 30 fps with one layer per animated line. Text scales to fit fixed insets. Custom colors and SRT are future work. Desktop docking and undo still need manual verification.
+Compose creates a new 1080 × 1920 composition at 30 fps with one layer per animated line. Text scales to fit fixed insets. Desktop docking and undo still need manual verification.
+
+## Caption a video
+
+1. Open the composition containing your video. Check that it is active, especially after a font preview.
+2. In **Captions**, paste the contents of a [plain SRT](examples/intro.srt) to preserve timestamps and gaps, or choose **Plain text** for approximate timing across the composition. Neither mode listens to audio.
+3. Choose a font and bottom margin, then click **Generate Captions**. A new composition nests the source with editable white text and a black outline. Reopen the original before generating another version.
+
+Use non-overlapping SRT cues inside the video duration. Each cue is reflowed to at most two lines. Split oversized cues before retrying. See [speech recognition research](docs/transcription.md).
 
 By default, Portuguese connectors stay with the next word and trailing punctuation stays attached. For example, **um plano de ação!** becomes two lines, **um plano** and **de ação!**. Enable **Separate short words and punctuation** to animate individual words and trailing punctuation separately. Decimal points stay inside numbers.
 
@@ -41,7 +49,7 @@ Enable **Equal line width** to align both edges of the animated lines in each sc
 
 ## Mix effects
 
-Enter text and choose typography in **Compose**. In **Effects**, pick Punch (pop and shrink), Editorial (alternating sides and lift) or Signal (quick horizontal shifts). Adjust movement, scale, entrance speed, exit and fade independently. Selecting a mix or changing a setting enables custom effects for every scene. Uncheck **Use custom effects** to restore the original Viral or Minimal animation. Generate from either tab. Digital shift is a motion effect and does not distort pixels.
+Enter text and choose typography in **Compose**. In **Effects**, pick Punch (pop and shrink), Editorial (alternating sides and lift) or Signal (quick horizontal shifts). Adjust movement, scale, entrance speed, exit and fade independently. Selecting a mix or changing a setting enables custom effects for every scene. Uncheck **Use custom effects** to restore the original Viral or Minimal animation. Use the top buttons to switch between Compose, Effects and Captions. Generate motion from Compose or Effects. Digital shift is a motion effect and does not distort pixels.
 
 ## Windows fonts and preview
 

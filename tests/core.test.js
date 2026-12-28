@@ -149,3 +149,23 @@ test("all custom effect mixes keep ordered keys inside short and long layers", (
         if (!fade && exit === "Cut") assert.equal(tracks.opacity.length, 0);
     }
 });
+
+vm.runInNewContext(fs.readFileSync("src/captions.js", "utf8"), core);
+test("SRT timing preserves gaps and rejects invalid input", () => {
+    const source = "1\r\n00:00:00,250 --> 00:00:01,000\r\nOlá\r\n\r\n2\r\n00:00:01,500 --> 00:00:02,500\r\nTeste";
+    const cues = core.captionCues(source, true, 3, 30);
+    assert.deepEqual(Array.from(cues, c => [c.start, c.end]), [[0.25,1],[1.5,2.5]]);
+    for (const invalid of ["", "bad", source.replace("01,500", "00,800"),
+        source.replace("02,500", "03,500"), source.replace("02,500", "01,501")])
+        assert.throws(() => core.captionCues(invalid, true, 3, 30));
+    assert.throws(() => core.captionCues(source, false, 3, 30));
+});
+
+test("estimated captions span the video and preserve words", () => {
+    const text = "Este é um exemplo de legenda para vídeo.";
+    const cues = core.captionCues(text, false, 7.5, 24);
+    assert.equal(cues[0].start, 0);
+    assert.equal(cues.at(-1).end, 7.5);
+    assert.equal(cues.map(c => c.text).join(" "), text);
+    assert.equal(core.captionLines(text).split("\n").length, 2);
+});

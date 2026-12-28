@@ -1,3 +1,44 @@
+function generateCaptions(input, timed, font, bottom) {
+    var video = app.project.activeItem;
+    if (!(video instanceof CompItem)) throw Error("Open the video composition first.");
+    var cues = captionCues(input, timed, video.duration, video.frameRate);
+    var w = video.width, h = video.height;
+    app.beginUndoGroup("Grisi Motion captions");
+    var comp;
+    try {
+        comp = app.project.items.addComp("Grisi Captions - " + video.name, w, h,
+            video.pixelAspect, video.duration, video.frameRate);
+        comp.layers.add(video);
+        for (var i = 0; i < cues.length; i++) {
+            var cue = cues[i];
+            var doc = new TextDocument(captionLines(cue.text));
+            doc.font = font;
+            doc.fontSize = Math.min(w * 0.069, h * 0.075);
+            doc.fillColor = [1, 1, 1];
+            doc.applyStroke = true;
+            doc.strokeColor = [0, 0, 0];
+            doc.strokeWidth = doc.fontSize * 0.065;
+            var layer = comp.layers.addText(doc);
+            layer.inPoint = cue.start;
+            layer.outPoint = cue.end;
+            var rect = layer.sourceRectAtTime(cue.start, false);
+            var size = Math.min(100, 84 * w / rect.width, 18 * h / rect.height);
+            if (!(rect.width > 0 && rect.height > 0 && size >= 50))
+                throw Error("Shorten caption " + (i + 1) + " to fit.");
+            var group = layer.property("ADBE Transform Group");
+            group.property("ADBE Anchor Point").setValue([rect.left + rect.width / 2, rect.top + rect.height, 0]);
+            group.property("ADBE Position").setValue([w / 2, h * (1 - bottom), 0]);
+            group.property("ADBE Scale").setValue([size, size, 100]);
+        }
+        comp.openInViewer();
+        return comp;
+    } catch (error) {
+        throw Error(error.message + (comp ? " Partial composition created. Use Undo." : ""));
+    } finally {
+        app.endUndoGroup();
+    }
+}
+
 function animateWord(layer, word, end, layout, target, viral, nextStart) {
     var start = word.start / 30;
     var span = Math.min(viral ? 8 : 12, end - word.start - 1);

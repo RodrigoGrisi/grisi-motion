@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Move Compose, Effects and Captions into a dedicated navigation row to avoid overlapping docked tab headers.
+
 ### Changed
 
 - Group Portuguese connectors and punctuation into readable lines by default, with an opt-in for separate animation.
@@ -15,6 +19,8 @@
 - Focus the MVP on short text, preset selection and one-click generation. Defer SRT and long scripts.
 
 ### Added
+
+- Captions tab with pasted SRT or estimated timing, adjustable bottom margin and an editable composition containing the source.
 
 - Compose and Effects tabs with three editable mixes, independent movement, scale, speed, fade and exit controls.
 
