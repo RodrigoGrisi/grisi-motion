@@ -36,6 +36,19 @@ function displayLines(words, separate) {
     return lines;
 }
 
+function bindPossessives(units, max) {
+    for (var u = 0; u + 1 < units.length; u++) {
+        if (/^(?:d[ao]s?|de|para|com|n[ao]s?) (?:su[ao]s?|meu[s]?|minhas?|noss[ao]s?)$/i.test(units[u].text)) {
+            var noun = units.splice(u + 1, 1)[0];
+            units[u].text += " " + noun.text;
+            units[u].count += noun.count;
+            // Keep the noun and its possessive complement in the same scene.
+            if (u && units[u - 1].count + units[u].count <= max)
+                units[u - 1].linked = true;
+        }
+    }
+}
+
 function automaticGroups(input, separate, options) {
     var lines = input.trim().split(/[\r\n]+/);
     var groups = [];
@@ -44,18 +57,7 @@ function automaticGroups(input, separate, options) {
         if (!lines[line].trim()) continue;
         var words = lines[line].trim().split(/\s+/);
         var units = displayLines(words, separate);
-        if (options.smart && !separate) {
-            for (var u = 0; u + 1 < units.length; u++) {
-                if (/^(?:d[ao]s?|de|para|com|n[ao]s?) (?:su[ao]s?|meu[s]?|minhas?|noss[ao]s?)$/i.test(units[u].text)) {
-                    var noun = units.splice(u + 1, 1)[0];
-                    units[u].text += " " + noun.text;
-                    units[u].count += noun.count;
-                    // Keep the noun and its possessive complement in the same scene.
-                    if (u && units[u - 1].count + units[u].count <= options.max)
-                        units[u - 1].linked = true;
-                }
-            }
-        }
+        if (options.smart && !separate) bindPossessives(units, options.max);
         var first = 0;
         for (var i = 1; i <= units.length; i++) {
             if (i < units.length && !(options.punctuation && /[.!?…]["'”)]?$/.test(units[i - 1].text))) continue;
@@ -112,6 +114,7 @@ function splitScript(input, separate, settings) {
             return;
         }
         var units = displayLines(text.trim().split(/\s+/), separate);
+        if (!separate) bindPossessives(units, options.max);
         var weight = 0;
         var tokens = [];
         // Keep explicit scenes intact, folding extra lines to fit the stack.
@@ -286,4 +289,20 @@ function matchingFonts(families, query) {
     return families.filter(function (name) {
         return name.toLowerCase().indexOf(term) !== -1;
     });
+}
+
+function displayCase(text, allCaps) {
+    return allCaps ? text.toUpperCase() : text;
+}
+
+function parseColor(value) {
+    var hex = value.trim().replace(/^#/, "");
+    if (/^[0-9a-f]{3}$/i.test(hex)) hex = hex.replace(/./g, "$&$&");
+    if (!/^[0-9a-f]{6}$/i.test(hex)) throw Error("Enter a HEX color such as #FFD626.");
+    return [0, 2, 4].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; });
+}
+
+function motionColor(colors, role, viral) {
+    if (!colors || !colors.length) return viral && role === 0 ? [1, 0.84, 0.15] : [1, 1, 1];
+    return colors[Math.min(role, colors.length - 1)];
 }

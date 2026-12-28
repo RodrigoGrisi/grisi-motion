@@ -169,3 +169,55 @@ test("estimated captions span the video and preserve words", () => {
     assert.equal(cues.map(c => c.text).join(" "), text);
     assert.equal(core.captionLines(text).split("\n").length, 2);
 });
+
+test("smart cuts keep a Portuguese possessive complement with its noun", () => {
+    const text = "Não deixe que esses problemas atrapalhem o crescimento da sua empresa";
+    const script = core.splitScript(text);
+    assert.equal(core.scenePreview(script), "Não deixe que esses | problemas atrapalhem | o crescimento da sua empresa");
+    assert.deepEqual(Array.from(script.groups[2].tokens), ["o crescimento", "da sua empresa"]);
+    assert.equal(script.count, 11);
+});
+
+test("manual cuts override the limit, stay in their paragraph and exclude markers", () => {
+    const text = "Olá | uma frase com sete palavras para testar\nAntes [um grupo de várias palavras bem longo] depois";
+    const script = core.splitScript(text);
+    assert.equal(script.groups.length, 5);
+    assert.equal(script.groups[1].weight, 7);
+    assert.equal(script.groups[3].weight, 7);
+    assert.ok(script.groups.every(group => group.tokens.length <= 4));
+    const plan = core.planMotion(text, "Auto", "Minimal");
+    assert.equal(core.paragraphTracks(plan.blocks).length, 2);
+    for (const block of plan.blocks)
+        for (const word of block.words) assert.doesNotMatch(word.text, /[\[\]|]/);
+    assert.equal(core.scenePreview(script), text.replace("Antes [", "Antes | ").replace("] depois", " | depois"));
+});
+
+test("bad cuts are rejected and literal text preserves delimiters", () => {
+    for (const bad of ["[abc", "abc]", "[ ]", "[[a]]", "a||b", "[a|b]", "a |"])
+        assert.throws(() => core.splitScript(bad), /line 1/);
+    const settings = core.sceneOptions();
+    settings.literal = true;
+    assert.equal(core.splitScript("[WordPress]", false, settings).groups[0].tokens[0], "[WordPress]");
+    assert.equal(core.captionCues("Foo | Bar", false, 5, 30)[0].text, "Foo | Bar");
+});
+
+test("scene settings control cuts and punctuation", () => {
+    const settings = core.sceneOptions();
+    settings.max = 2;
+    assert.equal(core.splitScript("vento sol mar céu", false, settings).groups.length, 2);
+    settings.punctuation = false;
+    assert.equal(core.splitScript("Vento. Sol.", false, settings).groups.length, 1);
+    settings.min = 3;
+    assert.throws(() => core.splitScript("Olá", false, settings), /minimum/);
+});
+
+test("HEX colors and support roles work independently of fonts", () => {
+    assert.deepEqual(Array.from(core.parseColor(" #0fF ")), [0,1,1]);
+    assert.deepEqual(Array.from(core.parseColor("FF0080")), [1,0,128/255]);
+    for (const bad of ["", "red", "#00zz00", "12345", "ffffff00"]) assert.throws(() => core.parseColor(bad));
+    for (const n of [1, 2, 3]) {
+        const colors = ["gold", "white", "cyan"].slice(0,n);
+        for (let role = 0; role < 3; role++)
+            assert.equal(core.motionColor(colors, role, false), colors[Math.min(role, n - 1)]);
+    }
+});

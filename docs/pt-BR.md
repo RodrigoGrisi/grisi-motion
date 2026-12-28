@@ -47,6 +47,17 @@ Por padrão, **um plano de ação!** vira duas linhas, **um plano** e **de açã
 
 Marque **Equal line width** para alinhar as duas bordas das linhas de cada cena. As linhas curtas crescem proporcionalmente. Para obter quatro linhas com **Não deixe que esses**, marque também **Separate short words and punctuation**.
 
+**ALL CAPS** é opcional e independente em Compose e Captions. Converte o texto gerado e a prévia de fontes para maiúsculas. O roteiro e o rascunho editável em Scenes preservam a escrita original.
+
+## Revisar a divisão das cenas
+
+Cole o roteiro em **Compose**, abra **Scenes** e clique em **Preview Scenes**. Edite a prévia e clique em **Apply to Compose** para substituir o texto do painel e ativar os cortes manuais. **Generate Motion** cria uma nova composição.
+
+- **Smart grouping** usa regras de português e prioriza 2 a 6 palavras por cena. Finais de frase e expressões que precisam ficar juntas podem fugir dessa faixa.
+- Reserve uma cena com colchetes, como em `problemas atrapalhem [o crescimento da sua empresa]`.
+- Com `problemas atrapalhem | o crescimento da sua empresa`, você define todos os cortes daquele parágrafo. Em **Manual scenes**, um parágrafo sem barras vira uma cena.
+- **Literal text** mantém colchetes e barras no texto exibido. Em **Captions**, esses caracteres são sempre literais.
+
 ## Combinar efeitos
 
 Escreva o roteiro e escolha a tipografia em **Compose**. Em **Effects**, escolha Punch (impacto e redução), Editorial (lados alternados e saída para cima) ou Signal (deslocamentos horizontais rápidos). Ajuste movimento, escala, velocidade da entrada, saída e fade. Alterar um controle ativa a combinação para todas as cenas. Desmarque **Use custom effects** para recuperar a animação original de Viral ou Minimal. Use os botões superiores para alternar entre Compose, Effects e Captions. Gere a animação em Compose ou Effects.

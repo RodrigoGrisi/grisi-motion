@@ -47,6 +47,17 @@ By default, Portuguese connectors stay with the next word and trailing punctuati
 
 Enable **Equal line width** to align both edges of the animated lines in each scene. Shorter lines grow proportionally. For four separate lines with **Não deixe que esses**, also enable **Separate short words and punctuation**.
 
+**ALL CAPS** is optional and independent in Compose and Captions. It uppercases generated text and the Compose font preview. The script and editable scene draft keep their original case.
+
+## Review scene cuts
+
+Paste a script in **Compose**, open **Scenes** and click **Preview Scenes**. Edit the draft and click **Apply to Compose** to replace the input and switch to manual cuts. **Generate Motion** creates a new composition.
+
+- **Smart grouping** uses Portuguese rules and targets 2–6 words per scene. Sentence breaks and connected phrases may override those preferences.
+- Reserve a scene with brackets, as in `problemas atrapalhem [o crescimento da sua empresa]`.
+- Use `problemas atrapalhem | o crescimento da sua empresa` to specify every cut in that paragraph. **Manual scenes** treats each paragraph without a bar as one scene.
+- **Literal text** preserves brackets and bars. Captions always treats them literally.
+
 ## Mix effects
 
 Enter text and choose typography in **Compose**. In **Effects**, pick Punch (pop and shrink), Editorial (alternating sides and lift) or Signal (quick horizontal shifts). Adjust movement, scale, entrance speed, exit and fade independently. Selecting a mix or changing a setting enables custom effects for every scene. Uncheck **Use custom effects** to restore the original Viral or Minimal animation. Use the top buttons to switch between Compose, Effects and Captions. Generate motion from Compose or Effects. Digital shift is a motion effect and does not distort pixels.

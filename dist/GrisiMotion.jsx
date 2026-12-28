@@ -37,6 +37,19 @@ function displayLines(words, separate) {
     return lines;
 }
 
+function bindPossessives(units, max) {
+    for (var u = 0; u + 1 < units.length; u++) {
+        if (/^(?:d[ao]s?|de|para|com|n[ao]s?) (?:su[ao]s?|meu[s]?|minhas?|noss[ao]s?)$/i.test(units[u].text)) {
+            var noun = units.splice(u + 1, 1)[0];
+            units[u].text += " " + noun.text;
+            units[u].count += noun.count;
+            // Keep the noun and its possessive complement in the same scene.
+            if (u && units[u - 1].count + units[u].count <= max)
+                units[u - 1].linked = true;
+        }
+    }
+}
+
 function automaticGroups(input, separate, options) {
     var lines = input.trim().split(/[\r\n]+/);
     var groups = [];
@@ -45,18 +58,7 @@ function automaticGroups(input, separate, options) {
         if (!lines[line].trim()) continue;
         var words = lines[line].trim().split(/\s+/);
         var units = displayLines(words, separate);
-        if (options.smart && !separate) {
-            for (var u = 0; u + 1 < units.length; u++) {
-                if (/^(?:d[ao]s?|de|para|com|n[ao]s?) (?:su[ao]s?|meu[s]?|minhas?|noss[ao]s?)$/i.test(units[u].text)) {
-                    var noun = units.splice(u + 1, 1)[0];
-                    units[u].text += " " + noun.text;
-                    units[u].count += noun.count;
-                    // Keep the noun and its possessive complement in the same scene.
-                    if (u && units[u - 1].count + units[u].count <= options.max)
-                        units[u - 1].linked = true;
-                }
-            }
-        }
+        if (options.smart && !separate) bindPossessives(units, options.max);
         var first = 0;
         for (var i = 1; i <= units.length; i++) {
             if (i < units.length && !(options.punctuation && /[.!?…]["'”)]?$/.test(units[i - 1].text))) continue;
@@ -113,6 +115,7 @@ function splitScript(input, separate, settings) {
             return;
         }
         var units = displayLines(text.trim().split(/\s+/), separate);
+        if (!separate) bindPossessives(units, options.max);
         var weight = 0;
         var tokens = [];
         // Keep explicit scenes intact, folding extra lines to fit the stack.
@@ -289,6 +292,22 @@ function matchingFonts(families, query) {
     });
 }
 
+function displayCase(text, allCaps) {
+    return allCaps ? text.toUpperCase() : text;
+}
+
+function parseColor(value) {
+    var hex = value.trim().replace(/^#/, "");
+    if (/^[0-9a-f]{3}$/i.test(hex)) hex = hex.replace(/./g, "$&$&");
+    if (!/^[0-9a-f]{6}$/i.test(hex)) throw Error("Enter a HEX color such as #FFD626.");
+    return [0, 2, 4].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; });
+}
+
+function motionColor(colors, role, viral) {
+    if (!colors || !colors.length) return viral && role === 0 ? [1, 0.84, 0.15] : [1, 1, 1];
+    return colors[Math.min(role, colors.length - 1)];
+}
+
 function srtSeconds(value) {
     var parts = /^(\d{2}):([0-5]\d):([0-5]\d),(\d{3})$/.exec(value);
     if (!parts) throw Error("Invalid SRT timestamp: " + value);
@@ -397,7 +416,7 @@ function effectTracks(start, end, layout, target, index, fx) {
     return tracks;
 }
 
-function generateCaptions(input, timed, font, bottom) {
+function generateCaptions(input, timed, font, bottom, allCaps, colors) {
     var video = app.project.activeItem;
     if (!(video instanceof CompItem)) throw Error("Open the video composition first.");
     var cues = captionCues(input, timed, video.duration, video.frameRate);
@@ -410,10 +429,10 @@ function generateCaptions(input, timed, font, bottom) {
         comp.layers.add(video);
         for (var i = 0; i < cues.length; i++) {
             var cue = cues[i];
-            var doc = new TextDocument(captionLines(cue.text));
+            var doc = new TextDocument(captionLines(displayCase(cue.text, allCaps)));
             doc.font = font;
             doc.fontSize = Math.min(w * 0.069, h * 0.075);
-            doc.fillColor = [1, 1, 1];
+            doc.fillColor = colors && colors.length ? colors[i % colors.length] : [1, 1, 1];
             doc.applyStroke = true;
             doc.strokeColor = [0, 0, 0];
             doc.strokeWidth = doc.fontSize * 0.065;
@@ -491,10 +510,10 @@ function addBlock(comp, block, plan) {
     var layers = [];
     for (var i = 0; i < block.words.length; i++) {
         var word = block.words[i];
-        var doc = new TextDocument(word.text);
+        var doc = new TextDocument(displayCase(word.text, plan.allCaps));
         doc.fontSize = 192;
         doc.font = plan.fonts[word.role];
-        doc.fillColor = viral && word.role === 0 ? [1, 0.84, 0.15] : [1, 1, 1];
+        doc.fillColor = motionColor(plan.colors, word.role, viral);
         var layer = comp.layers.addText(doc);
         layer.inPoint = word.start / 30;
         layer.outPoint = block.end / 30;
@@ -546,7 +565,7 @@ function generateMotion(plan) {
 
 // ScriptUI drawString does not forward the font family to the renderer.
 // Only edit the dedicated preview created by this panel session.
-function renderFontPreview(state, family, sample) {
+function renderFontPreview(state, family, sample, color) {
     app.beginUndoGroup("Grisi Motion font preview");
     try {
         if (!state.comp) {
@@ -562,7 +581,7 @@ function renderFontPreview(state, family, sample) {
         var doc = new TextDocument(sample);
         doc.font = family;
         doc.fontSize = 120;
-        doc.fillColor = [1, 1, 1];
+        doc.fillColor = color || [1, 1, 1];
         layer.property("ADBE Text Properties").property("ADBE Text Document").setValue(doc);
         var rect = layer.sourceRectAtTime(0, false);
         if (!(rect.width > 0 && rect.height > 0)) throw Error("Cannot measure this sample.");
@@ -575,6 +594,73 @@ function renderFontPreview(state, family, sample) {
     } finally {
         app.endUndoGroup();
     }
+}
+
+function colorPicker(parent, captions, changed) {
+    var box = parent.add("group");
+    box.orientation = "column";
+    box.alignChildren = ["fill", "top"];
+    var count = box.add("dropdownlist", undefined, [
+        captions ? "Default white" : "Style colors", "1 color", "2 colors", "3 colors"
+    ]);
+    count.selection = 0;
+    var palette = {
+        Gold: "#FFD626", White: "#FFFFFF", Cyan: "#37E4FF", Lime: "#C1FF38",
+        Coral: "#FF605C", Orange: "#FF922E", Pink: "#FF529B", Violet: "#AC81FF",
+        Blue: "#427BFF", Black: "#000000"
+    };
+    var names = Object.keys(palette);
+    var rows = [];
+    function addRow(index) {
+        var row = box.add("group");
+        var label = row.add("statictext", undefined, "Color");
+        label.preferredSize = [85, 24];
+        var menu = row.add("dropdownlist", undefined, names.concat(["Custom HEX"]));
+        menu.selection = index;
+        var field = row.add("edittext", undefined, palette[names[index]]);
+        field.preferredSize = [90, 26];
+        var sample = row.add("panel");
+        sample.preferredSize = [38, 24];
+        sample.onDraw = function () {
+            var rgb;
+            try { rgb = parseColor(field.text); } catch (error) { return; }
+            var g = sample.graphics;
+            g.newPath();
+            g.rectPath(1, 1, 36, 22);
+            g.fillPath(g.newBrush(g.BrushType.SOLID_COLOR, rgb.concat([1])));
+        };
+        function redraw() {
+            sample.notify("onDraw");
+            changed();
+        }
+        menu.onChange = function () {
+            if (menu.selection && menu.selection.index < names.length) {
+                field.text = palette[menu.selection.text];
+                redraw();
+            }
+        };
+        field.onChange = function () {
+            menu.selection = names.length;
+            redraw();
+        };
+        rows.push({ row: row, label: label, field: field });
+    }
+    for (var i = 0; i < 3; i++) addRow(i);
+    function update() {
+        var n = count.selection.index;
+        for (var j = 0; j < rows.length; j++) {
+            rows[j].row.visible = j < n;
+            rows[j].label.text = captions ? "Cue " + (j + 1) :
+                (n === 1 ? "All words" : ["Highlight", n === 2 ? "Support" : "Support 1", "Support 2"][j]);
+        }
+    }
+    update();
+    count.onChange = function () { update(); changed(); };
+    return function () {
+        var colors = [];
+        for (var j = 0; j < count.selection.index; j++) colors.push(parseColor(rows[j].field.text));
+        return colors;
+    };
 }
 
 function sceneEditor(page, input, separate, goBack) {
@@ -660,6 +746,9 @@ function captionsPanel(tab, families, stopPreview) {
     tab.add("statictext", undefined, "Bottom margin");
     var margin = tab.add("dropdownlist", undefined, ["10%", "15%", "20%", "25%"]);
     margin.selection = 2;
+    var caps = tab.add("checkbox", undefined, "ALL CAPS");
+    caps.value = false;
+    var readColors = colorPicker(tab, true, function () { tab.layout.layout(true); });
     var button = tab.add("button", undefined, "Generate Captions");
     tab.add("statictext", undefined, "Paste SRT or plain text below");
     var input = tab.add("edittext", undefined, "", { multiline: true });
@@ -668,7 +757,7 @@ function captionsPanel(tab, families, stopPreview) {
         try {
             stopPreview();
             generateCaptions(input.text, mode.selection.index === 0,
-                font.selection.text, parseInt(margin.selection.text, 10) / 100);
+                font.selection.text, parseInt(margin.selection.text, 10) / 100, caps.value, readColors());
         } catch (error) {
             alert(error.message);
         }
@@ -771,7 +860,8 @@ function showPanel(root) {
     function refresh(index) {
         if (watching !== index || !selectors[index].selection) return;
         try {
-            renderFontPreview(preview, selectors[index].selection.text, previewLine(input.text));
+            renderFontPreview(preview, selectors[index].selection.text, displayCase(previewLine(input.text), caps.value),
+                motionColor(readColors(), index, style.selection.index === 0));
         } catch (error) {
             stopPreview();
             preview = {};
@@ -831,6 +921,13 @@ function showPanel(root) {
     separate.value = false;
     var equalWidth = ui.add("checkbox", undefined, "Equal line width");
     equalWidth.value = false;
+    var caps = ui.add("checkbox", undefined, "ALL CAPS");
+    caps.value = false;
+    caps.onClick = function () { if (watching >= 0) refresh(watching); };
+    var readColors = colorPicker(ui, false, function () {
+        windowRoot.layout.layout(true);
+        if (watching >= 0) refresh(watching);
+    });
     var button = ui.add("button", undefined, "Generate Motion");
     var summary = ui.add("statictext", undefined, "Script  /  Paste text below");
     // Keep the growing multiline control last so it cannot cover settings.
@@ -855,6 +952,8 @@ function showPanel(root) {
             }
             stopPreview();
             var plan = planMotion(input.text, duration.text, style.selection.text, chosen, separate.value, equalWidth.value, getSettings());
+            plan.colors = readColors();
+            plan.allCaps = caps.value;
             plan.effects = readEffects();
             generateMotion(plan);
         } catch (error) {

@@ -20,6 +20,10 @@
 
 ### Added
 
+- Independent ALL CAPS controls for motion and captions, preserving source text.
+
+- Scenes editor with editable cuts, Portuguese possessive grouping, bracketed scenes and literal input mode.
+
 - Captions tab with pasted SRT or estimated timing, adjustable bottom margin and an editable composition containing the source.
 
 - Compose and Effects tabs with three editable mixes, independent movement, scale, speed, fade and exit controls.

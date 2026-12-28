@@ -1,4 +1,4 @@
-function generateCaptions(input, timed, font, bottom) {
+function generateCaptions(input, timed, font, bottom, allCaps, colors) {
     var video = app.project.activeItem;
     if (!(video instanceof CompItem)) throw Error("Open the video composition first.");
     var cues = captionCues(input, timed, video.duration, video.frameRate);
@@ -11,10 +11,10 @@ function generateCaptions(input, timed, font, bottom) {
         comp.layers.add(video);
         for (var i = 0; i < cues.length; i++) {
             var cue = cues[i];
-            var doc = new TextDocument(captionLines(cue.text));
+            var doc = new TextDocument(captionLines(displayCase(cue.text, allCaps)));
             doc.font = font;
             doc.fontSize = Math.min(w * 0.069, h * 0.075);
-            doc.fillColor = [1, 1, 1];
+            doc.fillColor = colors && colors.length ? colors[i % colors.length] : [1, 1, 1];
             doc.applyStroke = true;
             doc.strokeColor = [0, 0, 0];
             doc.strokeWidth = doc.fontSize * 0.065;
@@ -92,10 +92,10 @@ function addBlock(comp, block, plan) {
     var layers = [];
     for (var i = 0; i < block.words.length; i++) {
         var word = block.words[i];
-        var doc = new TextDocument(word.text);
+        var doc = new TextDocument(displayCase(word.text, plan.allCaps));
         doc.fontSize = 192;
         doc.font = plan.fonts[word.role];
-        doc.fillColor = viral && word.role === 0 ? [1, 0.84, 0.15] : [1, 1, 1];
+        doc.fillColor = motionColor(plan.colors, word.role, viral);
         var layer = comp.layers.addText(doc);
         layer.inPoint = word.start / 30;
         layer.outPoint = block.end / 30;
@@ -147,7 +147,7 @@ function generateMotion(plan) {
 
 // ScriptUI drawString does not forward the font family to the renderer.
 // Only edit the dedicated preview created by this panel session.
-function renderFontPreview(state, family, sample) {
+function renderFontPreview(state, family, sample, color) {
     app.beginUndoGroup("Grisi Motion font preview");
     try {
         if (!state.comp) {
@@ -163,7 +163,7 @@ function renderFontPreview(state, family, sample) {
         var doc = new TextDocument(sample);
         doc.font = family;
         doc.fontSize = 120;
-        doc.fillColor = [1, 1, 1];
+        doc.fillColor = color || [1, 1, 1];
         layer.property("ADBE Text Properties").property("ADBE Text Document").setValue(doc);
         var rect = layer.sourceRectAtTime(0, false);
         if (!(rect.width > 0 && rect.height > 0)) throw Error("Cannot measure this sample.");
