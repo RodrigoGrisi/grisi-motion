@@ -11,7 +11,7 @@ function colorPicker(parent, captions, changed) {
         Coral: "#FF605C", Orange: "#FF922E", Pink: "#FF529B", Violet: "#AC81FF",
         Blue: "#427BFF", Black: "#000000"
     };
-    var names = Object.keys(palette);
+    var names = ownKeys(palette);
     var rows = [];
     function addRow(index) {
         var row = box.add("group");
@@ -144,7 +144,7 @@ function captionsPanel(tab, families, stopPreview) {
     mode.selection = 0;
     tab.add("statictext", undefined, "Estimated timing does not follow speech.");
     var font = tab.add("dropdownlist", undefined, families);
-    font.selection = Math.max(0, families.indexOf("Arial Black"));
+    font.selection = Math.max(0, listIndex(families, "Arial Black"));
     tab.add("statictext", undefined, "Bottom margin");
     var margin = tab.add("dropdownlist", undefined, ["10%", "15%", "20%", "25%"]);
     margin.selection = 2;
@@ -193,10 +193,10 @@ function effectsPanel(tab, generate) {
     var fade = tab.add("checkbox", undefined, "Fade in");
     fade.value = true;
     fade.onClick = activate;
-    Object.keys(recipes).forEach(function (name) {
+    eachValue(ownKeys(recipes), function (name) {
         buttons.add("button", undefined, name).onClick = function () {
             var options = recipes[name];
-            [move, scale, speed, exit].forEach(function (control, i) {
+            eachValue([move, scale, speed, exit], function (control, i) {
                 control.selection = control.find(options[i]);
             });
             fade.value = options[4];
@@ -222,6 +222,13 @@ function showPanel(root) {
     var navigation = windowRoot.add("group");
     navigation.orientation = "row";
     navigation.alignment = ["fill", "top"];
+    var container = windowRoot;
+    if (adobe) {
+        container = windowRoot.add("group");
+        container.orientation = "stack";
+        container.alignChildren = ["fill", "top"];
+        windowRoot.onResize = windowRoot.onResizing = function () { this.layout.resize(); };
+    }
     var pages = [];
     function selectPage(index) {
         for (var i = 0; i < pages.length; i++) {
@@ -235,7 +242,7 @@ function showPanel(root) {
         var button = navigation.add("button", undefined, title);
         button.preferredSize = [96, 30];
         button.onClick = function () { selectPage(index); };
-        var page = windowRoot.add("group");
+        var page = container.add("group");
         page.alignment = ["fill", "top"];
         pages.push(page);
         return page;
@@ -251,6 +258,7 @@ function showPanel(root) {
     ui.add("statictext", undefined, "Duration (Auto or seconds)");
     var duration = ui.add("edittext", undefined, "Auto");
     var families = /*WINDOWS_FAMILIES*/["Impact", "Georgia", "Arial Black", "Arial", "Consolas", "Verdana", "Trebuchet MS"]/*END_FAMILIES*/;
+    if (adobe) families = adobe.fonts(families);
     ui.children[0].text = "GRISI MOTION    /    Search " + families.length + " fonts    /    Preview creates a composition";
     var count = ui.add("dropdownlist", undefined, ["1 font", "2 fonts", "3 fonts"]);
     count.selection = 0;
@@ -260,7 +268,7 @@ function showPanel(root) {
     var preview = {};
     var watching = -1;
     function refresh(index) {
-        if (watching !== index || !selectors[index].selection) return;
+        if (watching !== index || !selectors[index] || !selectors[index].selection) return;
         try {
             renderFontPreview(preview, selectors[index].selection.text, displayCase(previewLine(input.text), caps.value),
                 motionColor(readColors(), index, style.selection.index === 0));
@@ -285,7 +293,7 @@ function showPanel(root) {
         var selector = row.add("dropdownlist", undefined, families);
         selector.preferredSize = [210, 26];
         selector.alignment = ["fill", "center"];
-        var preferred = families.indexOf(["Impact", "Georgia", "Arial Black"][index]);
+        var preferred = listIndex(families, ["Impact", "Georgia", "Arial Black"][index]);
         selector.selection = preferred < 0 ? 0 : preferred;
         selectors.push(selector);
         var toggle = row.add("button", undefined, "Preview");
@@ -304,7 +312,7 @@ function showPanel(root) {
             selector.removeAll();
             for (var j = 0; j < matches.length; j++) selector.add("item", matches[j]);
             toggle.enabled = matches.length > 0;
-            if (matches.length) selector.selection = Math.max(0, matches.indexOf(previous));
+            if (matches.length) selector.selection = Math.max(0, listIndex(matches, previous));
             else stopPreview();
         };
         search.onChange = function () { refresh(index); };
@@ -366,6 +374,6 @@ function showPanel(root) {
     var readEffects = effectsPanel(effects, button.onClick);
     updateFonts();
     selectPage(0);
-    if (!docked) windowRoot.show();
+    if (!docked) { if (adobe) windowRoot.center(); windowRoot.show(); }
     return windowRoot;
 }

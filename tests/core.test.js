@@ -3,6 +3,37 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const core = {};
+test("Adobe adapter maps faces to PostScript names and matches property dimensions", () => {
+    const env = { app: { fonts: { allFonts: [[
+        {fullName: "Sample Bold", postScriptName: "Sample-Bold"},
+        {fullName: "Missing", postScriptName: "Missing", isSubstitute: true}
+    ]] } } };
+    vm.runInNewContext(fs.readFileSync("src/after-effects.js", "utf8"), env);
+    const adapter = env.afterEffectsAdapter();
+    assert.deepEqual(Array.from(adapter.fonts([])), ["Sample Bold"]);
+    assert.equal(adapter.fontName("Sample Bold"), "Sample-Bold");
+    const writes = [];
+    const group = adapter.transform({
+        property: name => ({
+            value: name === "Opacity" ? 100 : [0, 0],
+            setValue: value => writes.push(value),
+            setValueAtTime: (time, value) => writes.push([time, value])
+        })
+    });
+    group.property("Position").setValue([540, 864, 0]);
+    group.property("Opacity").setValueAtTime(0.5, 100);
+    assert.deepEqual(writes, [[540, 864], [0.5, 100]]);
+});
+
+test("shared planning runs without modern JavaScript collection helpers", () => {
+    const env = {};
+    vm.runInNewContext("Array.prototype.map = Array.prototype.forEach = Array.prototype.indexOf = Array.prototype.filter = String.prototype.trim = Array.from = Object.keys = undefined;", env);
+    for (const name of ["core", "motion", "captions", "host", "panel"])
+        vm.runInNewContext(fs.readFileSync("src/" + name + ".js", "utf8"), env);
+    assert.equal(env.planMotion("Ação [em movimento]", "Auto", "Viral").blocks.length, 2);
+    assert.equal(env.captionCues("00:00:00,000 --> 00:00:01,000\nTexto", true, 2, 30)[0].text, "Texto");
+    assert.equal(env.matchingFonts(["Impact"], "imp").length, 1);
+});
 vm.runInNewContext(fs.readFileSync("src/core.js", "utf8"), core);
 
 test("keeps accents and punctuation, splits at sentences and four words", () => {
@@ -88,8 +119,8 @@ test("blank lines create no tracks and nested keys are local", () => {
 
 test("font filtering and a single preview line", () => {
     const fonts = ["Arial", "Arial Black", "Georgia"];
-    assert.deepEqual(core.matchingFonts(fonts, " ARI "), fonts.slice(0, 2));
-    assert.deepEqual(core.matchingFonts(fonts, "missing"), []);
+    assert.deepEqual(Array.from(core.matchingFonts(fonts, " ARI ")), fonts.slice(0, 2));
+    assert.deepEqual(Array.from(core.matchingFonts(fonts, "missing")), []);
     assert.equal(core.previewLine("  Seu site está lento?\r\nOutro"), "Seu site está lento?");
     assert.ok(core.previewLine("frase ".repeat(30)).length <= 48);
     assert.ok(core.previewLine("").length > 0);

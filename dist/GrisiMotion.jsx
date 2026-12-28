@@ -1,4 +1,26 @@
 (function(root) {
+
+var adobe = null;
+// Local helpers keep shared code compatible with ExtendScript without modifying global prototypes.
+function trimText(value) { return value.replace(/^[\s\uFEFF]+|[\s\uFEFF]+$/g, ""); }
+function eachValue(values, fn) {
+    for (var i = 0; i < values.length; i++) fn(values[i], i);
+}
+function mapValues(values, fn) {
+    var result = [];
+    eachValue(values, function (value, index) { result.push(fn(value, index)); });
+    return result;
+}
+function ownKeys(object) {
+    var keys = [];
+    for (var key in object) if (object.hasOwnProperty(key)) keys.push(key);
+    return keys;
+}
+function listIndex(values, value) {
+    for (var i = 0; i < values.length; i++) if (values[i] === value) return i;
+    return -1;
+}
+
 // Bind Portuguese connectors before scene packing so cuts cannot strand them.
 function displayLines(words, separate) {
     var lines = [];
@@ -51,12 +73,12 @@ function bindPossessives(units, max) {
 }
 
 function automaticGroups(input, separate, options) {
-    var lines = input.trim().split(/[\r\n]+/);
+    var lines = trimText(input).split(/[\r\n]+/);
     var groups = [];
     var count = 0;
     for (var line = 0; line < lines.length; line++) {
-        if (!lines[line].trim()) continue;
-        var words = lines[line].trim().split(/\s+/);
+        if (!trimText(lines[line])) continue;
+        var words = trimText(lines[line]).split(/\s+/);
         var units = displayLines(words, separate);
         if (options.smart && !separate) bindPossessives(units, options.max);
         var first = 0;
@@ -102,19 +124,19 @@ function splitScript(input, separate, settings) {
     if (options.literal) return automaticGroups(input, separate, options);
     var groups = [];
     var count = 0;
-    var paragraphs = input.trim().split(/\r\n?|\n/);
+    var paragraphs = trimText(input).split(/\r\n?|\n/);
     function add(text, locked, paragraph) {
-        if (!text.trim()) return;
+        if (!trimText(text)) return;
         if (!locked) {
             var auto = automaticGroups(text, separate, options);
             count += auto.count;
-            auto.groups.forEach(function (group) {
+            eachValue(auto.groups, function (group) {
                 group.paragraph = paragraph;
                 groups.push(group);
             });
             return;
         }
-        var units = displayLines(text.trim().split(/\s+/), separate);
+        var units = displayLines(trimText(text).split(/\s+/), separate);
         if (!separate) bindPossessives(units, options.max);
         var weight = 0;
         var tokens = [];
@@ -128,26 +150,32 @@ function splitScript(input, separate, settings) {
         count += weight;
         groups.push({ paragraph: paragraph, tokens: tokens, weight: Math.max(1, weight), pause: 8 });
     }
-    paragraphs.forEach(function (line, paragraph) {
-        if (!line.trim()) return;
+    eachValue(paragraphs, function (line, paragraph) {
+        if (!trimText(line)) return;
         var manual = options.manual || line.indexOf("|") >= 0;
-        line.split("|").forEach(function (part) {
-            if (!part.trim() || /[\[\]]/.test(part.replace(/\[[^\[\]]+\]/g, "")) || /\[\s*\]/.test(part))
+        eachValue(line.split("|"), function (part) {
+            if (!trimText(part) || /[\[\]]/.test(part.replace(/\[[^\[\]]+\]/g, "")) || /\[\s*\]/.test(part))
                 throw Error("Check empty scenes or brackets on line " + (paragraph + 1) + ".");
             if (manual) {
                 add(part.replace(/[\[\]]/g, ""), true, paragraph);
                 return;
             }
-            part.split(/(\[[^\]]+\][.,!?;:…]*)/).forEach(function (piece) {
-                add(piece.replace(/[\[\]]/g, ""), piece.charAt(0) === "[", paragraph);
-            });
+            var marker = /\[[^\]]+\][.,!?;:…]*/g;
+            var cursor = 0;
+            var match;
+            while ((match = marker.exec(part)) !== null) {
+                add(part.slice(cursor, match.index), false, paragraph);
+                add(match[0].replace(/[\[\]]/g, ""), true, paragraph);
+                cursor = marker.lastIndex;
+            }
+            add(part.slice(cursor), false, paragraph);
         });
     });
     return { groups: groups, count: count };
 }
 
 function scenePreview(script) {
-    return script.groups.map(function (group, index) {
+    return mapValues(script.groups, function (group, index) {
         var separator = !index ? "" : group.paragraph === script.groups[index - 1].paragraph ? " | " : "\n";
         return separator + group.tokens.join(" ").replace(/\s+([.,!?;:…]+)/g, "$1");
     }).join("");
@@ -170,7 +198,7 @@ function planMotion(input, seconds, style, fonts, separate, equalWidth, settings
     var script = splitScript(input, separate, settings);
     if (!script.groups.length) throw Error("Enter a script.");
     var timing = readingTime(script);
-    var value = String(seconds).trim().replace(",", ".").toLowerCase();
+    var value = trimText(String(seconds)).replace(",", ".").toLowerCase();
     if (value !== "auto" && (!/^\d+(\.\d+)?$/.test(value) || !(+value > 0 && +value <= 3600)))
         throw Error("Enter Auto or a duration up to 3600 seconds.");
     var frames = value === "auto" ? timing.suggested : Math.round(+value * 30);
@@ -255,7 +283,7 @@ function fitEqualWidth(rects) {
         heightPerPixel += rect.height / rect.width;
     }
     var width = Math.min(810, (1060 - 36 * (rects.length - 1)) / heightPerPixel);
-    return rects.map(function (r) {
+    return mapValues(rects, function (r) {
         var ratio = width / r.width;
         if (ratio < 0.25) throw Error("Shorten this line or disable Equal line width.");
         return {
@@ -279,17 +307,19 @@ function stackWords(layouts, index, longScript, equalWidth) {
 }
 
 function previewLine(text) {
-    var line = text.trim().split(/[\r\n]/)[0].replace(/\s+/g, " ");
+    var line = trimText(text).split(/[\r\n]/)[0].replace(/\s+/g, " ");
     if (!line) return "Grisi Motion   Aa Bb   123";
     if (line.length <= 48) return line;
-    return Array.from(line).slice(0, 47).join("").replace(/\s+\S*$/, "") + "…";
+    return line.slice(0, 47).replace(/[\uD800-\uDBFF]$/, "").replace(/\s+\S*$/, "") + "…";
 }
 
 function matchingFonts(families, query) {
-    var term = query.trim().toLowerCase();
-    return families.filter(function (name) {
-        return name.toLowerCase().indexOf(term) !== -1;
+    var term = trimText(query).toLowerCase();
+    var matches = [];
+    eachValue(families, function (name) {
+        if (name.toLowerCase().indexOf(term) !== -1) matches.push(name);
     });
+    return matches;
 }
 
 function displayCase(text, allCaps) {
@@ -297,10 +327,10 @@ function displayCase(text, allCaps) {
 }
 
 function parseColor(value) {
-    var hex = value.trim().replace(/^#/, "");
+    var hex = trimText(value).replace(/^#/, "");
     if (/^[0-9a-f]{3}$/i.test(hex)) hex = hex.replace(/./g, "$&$&");
     if (!/^[0-9a-f]{6}$/i.test(hex)) throw Error("Enter a HEX color such as #FFD626.");
-    return [0, 2, 4].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; });
+    return mapValues([0, 2, 4], function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; });
 }
 
 function motionColor(colors, role, viral) {
@@ -315,27 +345,27 @@ function srtSeconds(value) {
 }
 
 function captionCues(input, timed, duration, fps) {
-    var text = input.trim().replace(/\r\n?/g, "\n");
+    var text = trimText(input).replace(/\r\n?/g, "\n");
     if (!text) throw Error("Paste captions first.");
     if (!timed) {
         if (text.indexOf("-->") >= 0) throw Error("Select SRT to use timestamps.");
         var options = sceneOptions();
         options.literal = true;
         var plan = planMotion(text, duration, "Minimal", null, false, false, options);
-        return plan.blocks.map(function (block) {
+        return mapValues(plan.blocks, function (block) {
             return {
-                text: block.words.map(function (word) { return word.text; }).join(" "),
+                text: mapValues(block.words, function (word) { return word.text; }).join(" "),
                 start: duration * block.start / plan.frames,
                 end: duration * block.end / plan.frames
             };
         });
     }
     var previous = 0;
-    return text.split(/\n[ \t]*\n+/).map(function (chunk, index) {
-        var lines = chunk.trim().split("\n");
-        if (/^\d+$/.test(lines[0].trim())) lines.shift();
-        var times = (lines.shift() || "").trim().split(/\s*-->\s*/);
-        var body = lines.join(" ").trim();
+    return mapValues(text.split(/\n[ \t]*\n+/), function (chunk, index) {
+        var lines = trimText(chunk).split("\n");
+        if (/^\d+$/.test(trimText(lines[0]))) lines.shift();
+        var times = trimText((lines.shift() || "")).split(/\s*-->\s*/);
+        var body = trimText(lines.join(" "));
         if (times.length !== 2 || !body || body.indexOf("-->") >= 0)
             throw Error("Invalid SRT cue " + (index + 1) + ". Separate cues with a blank line.");
         var start = srtSeconds(times[0]);
@@ -416,6 +446,16 @@ function effectTracks(start, end, layout, target, index, fx) {
     return tracks;
 }
 
+function fontName(name) { return adobe ? adobe.fontName(name) : name; }
+function transformGroup(layer) {
+    var group = layer.property("ADBE Transform Group");
+    return adobe ? adobe.transform(group) : group;
+}
+function addStyledText(comp, doc) {
+    if (adobe) adobe.prepare(doc);
+    return comp.layers.addText(doc);
+}
+
 function generateCaptions(input, timed, font, bottom, allCaps, colors) {
     var video = app.project.activeItem;
     if (!(video instanceof CompItem)) throw Error("Open the video composition first.");
@@ -429,21 +469,21 @@ function generateCaptions(input, timed, font, bottom, allCaps, colors) {
         comp.layers.add(video);
         for (var i = 0; i < cues.length; i++) {
             var cue = cues[i];
-            var doc = new TextDocument(captionLines(displayCase(cue.text, allCaps)));
-            doc.font = font;
+            var doc = new TextDocument(captionLines(displayCase(cue.text, allCaps)).replace(/\n/g, adobe ? "\r" : "\n"));
+            doc.font = fontName(font);
             doc.fontSize = Math.min(w * 0.069, h * 0.075);
             doc.fillColor = colors && colors.length ? colors[i % colors.length] : [1, 1, 1];
             doc.applyStroke = true;
             doc.strokeColor = [0, 0, 0];
             doc.strokeWidth = doc.fontSize * 0.065;
-            var layer = comp.layers.addText(doc);
+            var layer = addStyledText(comp, doc);
             layer.inPoint = cue.start;
             layer.outPoint = cue.end;
             var rect = layer.sourceRectAtTime(cue.start, false);
             var size = Math.min(100, 84 * w / rect.width, 18 * h / rect.height);
             if (!(rect.width > 0 && rect.height > 0 && size >= 50))
                 throw Error("Shorten caption " + (i + 1) + " to fit.");
-            var group = layer.property("ADBE Transform Group");
+            var group = transformGroup(layer);
             group.property("ADBE Anchor Point").setValue([rect.left + rect.width / 2, rect.top + rect.height, 0]);
             group.property("ADBE Position").setValue([w / 2, h * (1 - bottom), 0]);
             group.property("ADBE Scale").setValue([size, size, 100]);
@@ -462,7 +502,7 @@ function animateWord(layer, word, end, layout, target, viral, nextStart) {
     var span = Math.min(viral ? 8 : 12, end - word.start - 1);
     var peak = start + Math.floor(span * 0.6) / 30;
     var finish = start + span / 30;
-    var group = layer.property("ADBE Transform Group");
+    var group = transformGroup(layer);
     group.property("ADBE Anchor Point").setValue(layout.anchor);
     var position = group.property("ADBE Position");
     var size = layout.size;
@@ -491,7 +531,7 @@ function animateWord(layer, word, end, layout, target, viral, nextStart) {
 
 function applyEffects(layer, word, end, layout, target, index, fx) {
     var tracks = effectTracks(word.start, end, layout, target, index, fx);
-    var group = layer.property("ADBE Transform Group");
+    var group = transformGroup(layer);
     group.property("ADBE Anchor Point").setValue(layout.anchor);
     function write(name, keys, fallback) {
         var prop = group.property(name);
@@ -512,9 +552,9 @@ function addBlock(comp, block, plan) {
         var word = block.words[i];
         var doc = new TextDocument(displayCase(word.text, plan.allCaps));
         doc.fontSize = 192;
-        doc.font = plan.fonts[word.role];
+        doc.font = fontName(plan.fonts[word.role]);
         doc.fillColor = motionColor(plan.colors, word.role, viral);
-        var layer = comp.layers.addText(doc);
+        var layer = addStyledText(comp, doc);
         layer.inPoint = word.start / 30;
         layer.outPoint = block.end / 30;
         layers.push(layer);
@@ -569,7 +609,7 @@ function renderFontPreview(state, family, sample, color) {
     app.beginUndoGroup("Grisi Motion font preview");
     try {
         if (!state.comp) {
-            state.name = "Grisi Motion - Font preview " + Date.now();
+            state.name = "Grisi Motion - Font preview " + new Date().getTime();
             state.comp = app.project.items.addComp(state.name, 1600, 240, 1, 5, 30);
             state.layer = state.comp.layers.addText(sample);
             state.layer.name = state.name;
@@ -579,14 +619,15 @@ function renderFontPreview(state, family, sample, color) {
         if (comp.name !== state.name || comp.numLayers !== 1 || layer.name !== state.name ||
             comp.layer(1).id !== layer.id) throw Error("Preview changed. Reopen the panel to preview again.");
         var doc = new TextDocument(sample);
-        doc.font = family;
+        doc.font = fontName(family);
         doc.fontSize = 120;
         doc.fillColor = color || [1, 1, 1];
+        if (adobe) adobe.prepare(doc);
         layer.property("ADBE Text Properties").property("ADBE Text Document").setValue(doc);
         var rect = layer.sourceRectAtTime(0, false);
         if (!(rect.width > 0 && rect.height > 0)) throw Error("Cannot measure this sample.");
         var scale = Math.min(100, 148000 / rect.width, 18000 / rect.height);
-        var group = layer.property("ADBE Transform Group");
+        var group = transformGroup(layer);
         group.property("ADBE Anchor Point").setValue([rect.left, rect.top + rect.height / 2, 0]);
         group.property("ADBE Position").setValue([60, 120, 0]);
         group.property("ADBE Scale").setValue([scale, scale, 100]);
@@ -609,7 +650,7 @@ function colorPicker(parent, captions, changed) {
         Coral: "#FF605C", Orange: "#FF922E", Pink: "#FF529B", Violet: "#AC81FF",
         Blue: "#427BFF", Black: "#000000"
     };
-    var names = Object.keys(palette);
+    var names = ownKeys(palette);
     var rows = [];
     function addRow(index) {
         var row = box.add("group");
@@ -742,7 +783,7 @@ function captionsPanel(tab, families, stopPreview) {
     mode.selection = 0;
     tab.add("statictext", undefined, "Estimated timing does not follow speech.");
     var font = tab.add("dropdownlist", undefined, families);
-    font.selection = Math.max(0, families.indexOf("Arial Black"));
+    font.selection = Math.max(0, listIndex(families, "Arial Black"));
     tab.add("statictext", undefined, "Bottom margin");
     var margin = tab.add("dropdownlist", undefined, ["10%", "15%", "20%", "25%"]);
     margin.selection = 2;
@@ -791,10 +832,10 @@ function effectsPanel(tab, generate) {
     var fade = tab.add("checkbox", undefined, "Fade in");
     fade.value = true;
     fade.onClick = activate;
-    Object.keys(recipes).forEach(function (name) {
+    eachValue(ownKeys(recipes), function (name) {
         buttons.add("button", undefined, name).onClick = function () {
             var options = recipes[name];
-            [move, scale, speed, exit].forEach(function (control, i) {
+            eachValue([move, scale, speed, exit], function (control, i) {
                 control.selection = control.find(options[i]);
             });
             fade.value = options[4];
@@ -820,6 +861,13 @@ function showPanel(root) {
     var navigation = windowRoot.add("group");
     navigation.orientation = "row";
     navigation.alignment = ["fill", "top"];
+    var container = windowRoot;
+    if (adobe) {
+        container = windowRoot.add("group");
+        container.orientation = "stack";
+        container.alignChildren = ["fill", "top"];
+        windowRoot.onResize = windowRoot.onResizing = function () { this.layout.resize(); };
+    }
     var pages = [];
     function selectPage(index) {
         for (var i = 0; i < pages.length; i++) {
@@ -833,7 +881,7 @@ function showPanel(root) {
         var button = navigation.add("button", undefined, title);
         button.preferredSize = [96, 30];
         button.onClick = function () { selectPage(index); };
-        var page = windowRoot.add("group");
+        var page = container.add("group");
         page.alignment = ["fill", "top"];
         pages.push(page);
         return page;
@@ -849,6 +897,7 @@ function showPanel(root) {
     ui.add("statictext", undefined, "Duration (Auto or seconds)");
     var duration = ui.add("edittext", undefined, "Auto");
     var families = /*WINDOWS_FAMILIES*/["Impact", "Georgia", "Arial Black", "Arial", "Consolas", "Verdana", "Trebuchet MS"]/*END_FAMILIES*/;
+    if (adobe) families = adobe.fonts(families);
     ui.children[0].text = "GRISI MOTION    /    Search " + families.length + " fonts    /    Preview creates a composition";
     var count = ui.add("dropdownlist", undefined, ["1 font", "2 fonts", "3 fonts"]);
     count.selection = 0;
@@ -858,7 +907,7 @@ function showPanel(root) {
     var preview = {};
     var watching = -1;
     function refresh(index) {
-        if (watching !== index || !selectors[index].selection) return;
+        if (watching !== index || !selectors[index] || !selectors[index].selection) return;
         try {
             renderFontPreview(preview, selectors[index].selection.text, displayCase(previewLine(input.text), caps.value),
                 motionColor(readColors(), index, style.selection.index === 0));
@@ -883,7 +932,7 @@ function showPanel(root) {
         var selector = row.add("dropdownlist", undefined, families);
         selector.preferredSize = [210, 26];
         selector.alignment = ["fill", "center"];
-        var preferred = families.indexOf(["Impact", "Georgia", "Arial Black"][index]);
+        var preferred = listIndex(families, ["Impact", "Georgia", "Arial Black"][index]);
         selector.selection = preferred < 0 ? 0 : preferred;
         selectors.push(selector);
         var toggle = row.add("button", undefined, "Preview");
@@ -902,7 +951,7 @@ function showPanel(root) {
             selector.removeAll();
             for (var j = 0; j < matches.length; j++) selector.add("item", matches[j]);
             toggle.enabled = matches.length > 0;
-            if (matches.length) selector.selection = Math.max(0, matches.indexOf(previous));
+            if (matches.length) selector.selection = Math.max(0, listIndex(matches, previous));
             else stopPreview();
         };
         search.onChange = function () { refresh(index); };
@@ -964,7 +1013,7 @@ function showPanel(root) {
     var readEffects = effectsPanel(effects, button.onClick);
     updateFonts();
     selectPage(0);
-    if (!docked) windowRoot.show();
+    if (!docked) { if (adobe) windowRoot.center(); windowRoot.show(); }
     return windowRoot;
 }
 

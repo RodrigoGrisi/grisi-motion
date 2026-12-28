@@ -22,6 +22,8 @@
 
 ### Added
 
+- Experimental Adobe After Effects 26.0 JSX build with native font names and dimension-aware transform writes.
+
 - One to three text colors, visual swatches, presets and HEX input for motion and captions.
 
 - Independent ALL CAPS controls for motion and captions, preserving source text.

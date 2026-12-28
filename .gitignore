@@ -1,2 +1,3 @@
 /dist/*
 !/dist/GrisiMotion.jsx
+!/dist/GrisiMotion-AE.jsx

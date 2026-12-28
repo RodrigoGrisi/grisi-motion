@@ -1,3 +1,23 @@
+// Local helpers keep shared code compatible with ExtendScript without modifying global prototypes.
+function trimText(value) { return value.replace(/^[\s\uFEFF]+|[\s\uFEFF]+$/g, ""); }
+function eachValue(values, fn) {
+    for (var i = 0; i < values.length; i++) fn(values[i], i);
+}
+function mapValues(values, fn) {
+    var result = [];
+    eachValue(values, function (value, index) { result.push(fn(value, index)); });
+    return result;
+}
+function ownKeys(object) {
+    var keys = [];
+    for (var key in object) if (object.hasOwnProperty(key)) keys.push(key);
+    return keys;
+}
+function listIndex(values, value) {
+    for (var i = 0; i < values.length; i++) if (values[i] === value) return i;
+    return -1;
+}
+
 // Bind Portuguese connectors before scene packing so cuts cannot strand them.
 function displayLines(words, separate) {
     var lines = [];
@@ -50,12 +70,12 @@ function bindPossessives(units, max) {
 }
 
 function automaticGroups(input, separate, options) {
-    var lines = input.trim().split(/[\r\n]+/);
+    var lines = trimText(input).split(/[\r\n]+/);
     var groups = [];
     var count = 0;
     for (var line = 0; line < lines.length; line++) {
-        if (!lines[line].trim()) continue;
-        var words = lines[line].trim().split(/\s+/);
+        if (!trimText(lines[line])) continue;
+        var words = trimText(lines[line]).split(/\s+/);
         var units = displayLines(words, separate);
         if (options.smart && !separate) bindPossessives(units, options.max);
         var first = 0;
@@ -101,19 +121,19 @@ function splitScript(input, separate, settings) {
     if (options.literal) return automaticGroups(input, separate, options);
     var groups = [];
     var count = 0;
-    var paragraphs = input.trim().split(/\r\n?|\n/);
+    var paragraphs = trimText(input).split(/\r\n?|\n/);
     function add(text, locked, paragraph) {
-        if (!text.trim()) return;
+        if (!trimText(text)) return;
         if (!locked) {
             var auto = automaticGroups(text, separate, options);
             count += auto.count;
-            auto.groups.forEach(function (group) {
+            eachValue(auto.groups, function (group) {
                 group.paragraph = paragraph;
                 groups.push(group);
             });
             return;
         }
-        var units = displayLines(text.trim().split(/\s+/), separate);
+        var units = displayLines(trimText(text).split(/\s+/), separate);
         if (!separate) bindPossessives(units, options.max);
         var weight = 0;
         var tokens = [];
@@ -127,26 +147,32 @@ function splitScript(input, separate, settings) {
         count += weight;
         groups.push({ paragraph: paragraph, tokens: tokens, weight: Math.max(1, weight), pause: 8 });
     }
-    paragraphs.forEach(function (line, paragraph) {
-        if (!line.trim()) return;
+    eachValue(paragraphs, function (line, paragraph) {
+        if (!trimText(line)) return;
         var manual = options.manual || line.indexOf("|") >= 0;
-        line.split("|").forEach(function (part) {
-            if (!part.trim() || /[\[\]]/.test(part.replace(/\[[^\[\]]+\]/g, "")) || /\[\s*\]/.test(part))
+        eachValue(line.split("|"), function (part) {
+            if (!trimText(part) || /[\[\]]/.test(part.replace(/\[[^\[\]]+\]/g, "")) || /\[\s*\]/.test(part))
                 throw Error("Check empty scenes or brackets on line " + (paragraph + 1) + ".");
             if (manual) {
                 add(part.replace(/[\[\]]/g, ""), true, paragraph);
                 return;
             }
-            part.split(/(\[[^\]]+\][.,!?;:…]*)/).forEach(function (piece) {
-                add(piece.replace(/[\[\]]/g, ""), piece.charAt(0) === "[", paragraph);
-            });
+            var marker = /\[[^\]]+\][.,!?;:…]*/g;
+            var cursor = 0;
+            var match;
+            while ((match = marker.exec(part)) !== null) {
+                add(part.slice(cursor, match.index), false, paragraph);
+                add(match[0].replace(/[\[\]]/g, ""), true, paragraph);
+                cursor = marker.lastIndex;
+            }
+            add(part.slice(cursor), false, paragraph);
         });
     });
     return { groups: groups, count: count };
 }
 
 function scenePreview(script) {
-    return script.groups.map(function (group, index) {
+    return mapValues(script.groups, function (group, index) {
         var separator = !index ? "" : group.paragraph === script.groups[index - 1].paragraph ? " | " : "\n";
         return separator + group.tokens.join(" ").replace(/\s+([.,!?;:…]+)/g, "$1");
     }).join("");
@@ -169,7 +195,7 @@ function planMotion(input, seconds, style, fonts, separate, equalWidth, settings
     var script = splitScript(input, separate, settings);
     if (!script.groups.length) throw Error("Enter a script.");
     var timing = readingTime(script);
-    var value = String(seconds).trim().replace(",", ".").toLowerCase();
+    var value = trimText(String(seconds)).replace(",", ".").toLowerCase();
     if (value !== "auto" && (!/^\d+(\.\d+)?$/.test(value) || !(+value > 0 && +value <= 3600)))
         throw Error("Enter Auto or a duration up to 3600 seconds.");
     var frames = value === "auto" ? timing.suggested : Math.round(+value * 30);
@@ -254,7 +280,7 @@ function fitEqualWidth(rects) {
         heightPerPixel += rect.height / rect.width;
     }
     var width = Math.min(810, (1060 - 36 * (rects.length - 1)) / heightPerPixel);
-    return rects.map(function (r) {
+    return mapValues(rects, function (r) {
         var ratio = width / r.width;
         if (ratio < 0.25) throw Error("Shorten this line or disable Equal line width.");
         return {
@@ -278,17 +304,19 @@ function stackWords(layouts, index, longScript, equalWidth) {
 }
 
 function previewLine(text) {
-    var line = text.trim().split(/[\r\n]/)[0].replace(/\s+/g, " ");
+    var line = trimText(text).split(/[\r\n]/)[0].replace(/\s+/g, " ");
     if (!line) return "Grisi Motion   Aa Bb   123";
     if (line.length <= 48) return line;
-    return Array.from(line).slice(0, 47).join("").replace(/\s+\S*$/, "") + "…";
+    return line.slice(0, 47).replace(/[\uD800-\uDBFF]$/, "").replace(/\s+\S*$/, "") + "…";
 }
 
 function matchingFonts(families, query) {
-    var term = query.trim().toLowerCase();
-    return families.filter(function (name) {
-        return name.toLowerCase().indexOf(term) !== -1;
+    var term = trimText(query).toLowerCase();
+    var matches = [];
+    eachValue(families, function (name) {
+        if (name.toLowerCase().indexOf(term) !== -1) matches.push(name);
     });
+    return matches;
 }
 
 function displayCase(text, allCaps) {
@@ -296,10 +324,10 @@ function displayCase(text, allCaps) {
 }
 
 function parseColor(value) {
-    var hex = value.trim().replace(/^#/, "");
+    var hex = trimText(value).replace(/^#/, "");
     if (/^[0-9a-f]{3}$/i.test(hex)) hex = hex.replace(/./g, "$&$&");
     if (!/^[0-9a-f]{6}$/i.test(hex)) throw Error("Enter a HEX color such as #FFD626.");
-    return [0, 2, 4].map(function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; });
+    return mapValues([0, 2, 4], function (i) { return parseInt(hex.slice(i, i + 2), 16) / 255; });
 }
 
 function motionColor(colors, role, viral) {

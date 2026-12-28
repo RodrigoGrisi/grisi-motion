@@ -1,6 +1,12 @@
 # Verification strategy
 
-The current suite includes 20 unit tests. CLI checks cover scene previews, stale drafts, manual cuts and both caption modes against a synthetic 24 fps composition. Real video audio playback and desktop navigation layout still require manual checks.
+## Adobe After Effects 26.0
+
+Run `node scripts/build.js` and open `dist/smoke-AE.jsx` through Run Script File. Check for a temporary Grisi Motion Test PASS palette. A launcher exit of zero alone is inconclusive. This smoke check exercises planning, font discovery and page navigation without editing a project.
+
+In a disposable project, open the installed panel, generate an accented phrase, inspect 2D transforms and Source Text fonts, switch effects, check nested paragraph timing, test SRT over a sample composition and confirm undo. Native generation, docking and undo are pending. Node tests cover the adapter with fake properties.
+
+The current suite includes 22 unit tests. CLI checks cover scene previews, stale drafts, manual cuts and both caption modes against a synthetic 24 fps composition. Real video audio playback and desktop navigation layout still require manual checks.
 
 Run `scripts\verify.cmd` on Windows. Override NODE_EXE and EFFECTCRAFT_CLI for custom paths. For pure tests alone use `node --test tests/core.test.js`. GitHub Actions runs the pure tests and checks the committed bundle on Ubuntu. Host tests remain local.
 

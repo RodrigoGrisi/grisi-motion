@@ -2,7 +2,13 @@
 
 O Grisi Motion da Grisicode transforma frases curtas em texto animado editável para vídeos verticais. Este protótipo foi testado na CLI do EffectCraft 0.27.0 no Windows.
 
-## Instalação
+## Adobe After Effects 2026 (experimental)
+
+Baixe [GrisiMotion-AE.jsx](../dist/GrisiMotion-AE.jsx). Para testar sem reiniciar, use **Arquivo → Scripts → Executar arquivo de script…**. Para acoplar o painel, copie o arquivo para `Support Files/Scripts/ScriptUI Panels` dentro da instalação do After Effects 2026. Salve o trabalho, reinicie o editor e abra **Janela → GrisiMotion-AE.jsx**. A versão Adobe consulta o catálogo do próprio editor. O utilitário de fontes do Windows é exclusivo da versão EffectCraft.
+
+A geração e a fixação do painel no After Effects 26.0 ainda precisam de validação visual.
+
+## Instalação no EffectCraft
 
 Você precisa do [EffectCraft Desktop](https://github.com/storytold/effectcraft) e de um único arquivo JSX. Pode pular a instalação do Node.js, do Git e das ferramentas de desenvolvimento.
 

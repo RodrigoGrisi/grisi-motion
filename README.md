@@ -4,6 +4,12 @@ Grisicode's open-source kinetic typography panel for EffectCraft. Turn a script 
 
 **Unreleased prototype** tested with EffectCraft CLI 0.27.0 on Windows. [Português](docs/pt-BR.md)
 
+## Adobe After Effects 2026 (experimental)
+
+Download [GrisiMotion-AE.jsx](dist/GrisiMotion-AE.jsx) for After Effects 26.0 on Windows. Run it with **File → Scripts → Run Script File…** or copy it to `Support Files/Scripts/ScriptUI Panels` under the Adobe After Effects 2026 installation. Restart After Effects and select **Window → GrisiMotion-AE.jsx**. Adobe reads its own font catalog. Skip the Windows font helper for this build.
+
+Native rendering and docking still need verification. See [Adobe checks](tests/README.md).
+
 ## Install in EffectCraft
 
 You need [EffectCraft Desktop](https://github.com/storytold/effectcraft) and one JSX file. You can skip Node.js, Git and the development setup.

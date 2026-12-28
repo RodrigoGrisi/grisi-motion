@@ -5,27 +5,27 @@ function srtSeconds(value) {
 }
 
 function captionCues(input, timed, duration, fps) {
-    var text = input.trim().replace(/\r\n?/g, "\n");
+    var text = trimText(input).replace(/\r\n?/g, "\n");
     if (!text) throw Error("Paste captions first.");
     if (!timed) {
         if (text.indexOf("-->") >= 0) throw Error("Select SRT to use timestamps.");
         var options = sceneOptions();
         options.literal = true;
         var plan = planMotion(text, duration, "Minimal", null, false, false, options);
-        return plan.blocks.map(function (block) {
+        return mapValues(plan.blocks, function (block) {
             return {
-                text: block.words.map(function (word) { return word.text; }).join(" "),
+                text: mapValues(block.words, function (word) { return word.text; }).join(" "),
                 start: duration * block.start / plan.frames,
                 end: duration * block.end / plan.frames
             };
         });
     }
     var previous = 0;
-    return text.split(/\n[ \t]*\n+/).map(function (chunk, index) {
-        var lines = chunk.trim().split("\n");
-        if (/^\d+$/.test(lines[0].trim())) lines.shift();
-        var times = (lines.shift() || "").trim().split(/\s*-->\s*/);
-        var body = lines.join(" ").trim();
+    return mapValues(text.split(/\n[ \t]*\n+/), function (chunk, index) {
+        var lines = trimText(chunk).split("\n");
+        if (/^\d+$/.test(trimText(lines[0]))) lines.shift();
+        var times = trimText((lines.shift() || "")).split(/\s*-->\s*/);
+        var body = trimText(lines.join(" "));
         if (times.length !== 2 || !body || body.indexOf("-->") >= 0)
             throw Error("Invalid SRT cue " + (index + 1) + ". Separate cues with a blank line.");
         var start = srtSeconds(times[0]);

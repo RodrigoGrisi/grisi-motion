@@ -1,3 +1,13 @@
+function fontName(name) { return adobe ? adobe.fontName(name) : name; }
+function transformGroup(layer) {
+    var group = layer.property("ADBE Transform Group");
+    return adobe ? adobe.transform(group) : group;
+}
+function addStyledText(comp, doc) {
+    if (adobe) adobe.prepare(doc);
+    return comp.layers.addText(doc);
+}
+
 function generateCaptions(input, timed, font, bottom, allCaps, colors) {
     var video = app.project.activeItem;
     if (!(video instanceof CompItem)) throw Error("Open the video composition first.");
@@ -11,21 +21,21 @@ function generateCaptions(input, timed, font, bottom, allCaps, colors) {
         comp.layers.add(video);
         for (var i = 0; i < cues.length; i++) {
             var cue = cues[i];
-            var doc = new TextDocument(captionLines(displayCase(cue.text, allCaps)));
-            doc.font = font;
+            var doc = new TextDocument(captionLines(displayCase(cue.text, allCaps)).replace(/\n/g, adobe ? "\r" : "\n"));
+            doc.font = fontName(font);
             doc.fontSize = Math.min(w * 0.069, h * 0.075);
             doc.fillColor = colors && colors.length ? colors[i % colors.length] : [1, 1, 1];
             doc.applyStroke = true;
             doc.strokeColor = [0, 0, 0];
             doc.strokeWidth = doc.fontSize * 0.065;
-            var layer = comp.layers.addText(doc);
+            var layer = addStyledText(comp, doc);
             layer.inPoint = cue.start;
             layer.outPoint = cue.end;
             var rect = layer.sourceRectAtTime(cue.start, false);
             var size = Math.min(100, 84 * w / rect.width, 18 * h / rect.height);
             if (!(rect.width > 0 && rect.height > 0 && size >= 50))
                 throw Error("Shorten caption " + (i + 1) + " to fit.");
-            var group = layer.property("ADBE Transform Group");
+            var group = transformGroup(layer);
             group.property("ADBE Anchor Point").setValue([rect.left + rect.width / 2, rect.top + rect.height, 0]);
             group.property("ADBE Position").setValue([w / 2, h * (1 - bottom), 0]);
             group.property("ADBE Scale").setValue([size, size, 100]);
@@ -44,7 +54,7 @@ function animateWord(layer, word, end, layout, target, viral, nextStart) {
     var span = Math.min(viral ? 8 : 12, end - word.start - 1);
     var peak = start + Math.floor(span * 0.6) / 30;
     var finish = start + span / 30;
-    var group = layer.property("ADBE Transform Group");
+    var group = transformGroup(layer);
     group.property("ADBE Anchor Point").setValue(layout.anchor);
     var position = group.property("ADBE Position");
     var size = layout.size;
@@ -73,7 +83,7 @@ function animateWord(layer, word, end, layout, target, viral, nextStart) {
 
 function applyEffects(layer, word, end, layout, target, index, fx) {
     var tracks = effectTracks(word.start, end, layout, target, index, fx);
-    var group = layer.property("ADBE Transform Group");
+    var group = transformGroup(layer);
     group.property("ADBE Anchor Point").setValue(layout.anchor);
     function write(name, keys, fallback) {
         var prop = group.property(name);
@@ -94,9 +104,9 @@ function addBlock(comp, block, plan) {
         var word = block.words[i];
         var doc = new TextDocument(displayCase(word.text, plan.allCaps));
         doc.fontSize = 192;
-        doc.font = plan.fonts[word.role];
+        doc.font = fontName(plan.fonts[word.role]);
         doc.fillColor = motionColor(plan.colors, word.role, viral);
-        var layer = comp.layers.addText(doc);
+        var layer = addStyledText(comp, doc);
         layer.inPoint = word.start / 30;
         layer.outPoint = block.end / 30;
         layers.push(layer);
@@ -151,7 +161,7 @@ function renderFontPreview(state, family, sample, color) {
     app.beginUndoGroup("Grisi Motion font preview");
     try {
         if (!state.comp) {
-            state.name = "Grisi Motion - Font preview " + Date.now();
+            state.name = "Grisi Motion - Font preview " + new Date().getTime();
             state.comp = app.project.items.addComp(state.name, 1600, 240, 1, 5, 30);
             state.layer = state.comp.layers.addText(sample);
             state.layer.name = state.name;
@@ -161,14 +171,15 @@ function renderFontPreview(state, family, sample, color) {
         if (comp.name !== state.name || comp.numLayers !== 1 || layer.name !== state.name ||
             comp.layer(1).id !== layer.id) throw Error("Preview changed. Reopen the panel to preview again.");
         var doc = new TextDocument(sample);
-        doc.font = family;
+        doc.font = fontName(family);
         doc.fontSize = 120;
         doc.fillColor = color || [1, 1, 1];
+        if (adobe) adobe.prepare(doc);
         layer.property("ADBE Text Properties").property("ADBE Text Document").setValue(doc);
         var rect = layer.sourceRectAtTime(0, false);
         if (!(rect.width > 0 && rect.height > 0)) throw Error("Cannot measure this sample.");
         var scale = Math.min(100, 148000 / rect.width, 18000 / rect.height);
-        var group = layer.property("ADBE Transform Group");
+        var group = transformGroup(layer);
         group.property("ADBE Anchor Point").setValue([rect.left, rect.top + rect.height / 2, 0]);
         group.property("ADBE Position").setValue([60, 120, 0]);
         group.property("ADBE Scale").setValue([scale, scale, 100]);
