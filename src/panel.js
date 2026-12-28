@@ -9,15 +9,27 @@ function showPanel(root) {
     ui.add("statictext", undefined, "Duration (Auto or seconds)");
     var duration = ui.add("edittext", undefined, "Auto");
     var families = ["Impact", "Georgia", "Arial Black", "Arial", "Consolas", "Verdana", "Trebuchet MS"];
+    var count = ui.add("dropdownlist", undefined, ["1 font", "2 fonts", "3 fonts"]);
+    count.selection = 0;
+    var rows = [];
     var selectors = [];
     var labels = ["Highlight", "Support 1", "Support 2"];
     for (var i = 0; i < labels.length; i++) {
         var row = ui.add("group");
+        rows.push(row);
         row.add("statictext", undefined, labels[i]);
         var selector = row.add("dropdownlist", undefined, families);
         selector.selection = i;
         selectors.push(selector);
     }
+    function updateFonts() {
+        var n = count.selection.index + 1;
+        rows[0].children[0].text = n === 1 ? "All words" : "Highlight";
+        rows[1].children[0].text = n === 2 ? "Support" : "Support 1";
+        for (var j = 1; j < rows.length; j++) rows[j].visible = j < n;
+        ui.layout.layout(true);
+    }
+    count.onChange = updateFonts;
     var button = ui.add("button", undefined, "Generate Motion");
     var summary = ui.add("statictext", undefined, "Script  /  Paste text below");
     // Keep the growing multiline control last so it cannot cover settings.
@@ -30,13 +42,14 @@ function showPanel(root) {
     };
     button.onClick = function () {
         try {
-            generateMotion(planMotion(input.text, duration.text, style.selection.text, [
-                selectors[0].selection.text, selectors[1].selection.text, selectors[2].selection.text
-            ]));
+            var chosen = [];
+            for (var j = 0; j <= count.selection.index; j++) chosen.push(selectors[j].selection.text);
+            generateMotion(planMotion(input.text, duration.text, style.selection.text, chosen));
         } catch (error) {
             alert(error.message);
         }
     };
+    updateFonts();
     if (!docked) ui.show();
     return ui;
 }

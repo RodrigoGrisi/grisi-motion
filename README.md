@@ -28,7 +28,7 @@ If the folder exists and the file is missing, copy `GrisiMotion.jsx` into it. Re
 
 1. Type or paste a short phrase such as “Ideias ganham movimento”.
 2. Choose Viral (yellow highlight and scale bounce) or Minimal (white with a softer rise). Keep Auto or enter a duration in seconds (up to 3600).
-3. Choose three fonts. Highlight styles the longest token in each block. Support 1 and Support 2 alternate on the remaining words. The seven family names are preset choices. Missing fonts may fall back to another family.
+3. Choose **1 font** for all words (default), **2 fonts** for highlight and support, or **3 fonts** to alternate two supporting fonts. Only the selected number of fields appears. Highlight uses the longest token in each block. The seven family names are preset choices. Missing fonts may fall back to another family.
 4. Click **Generate Motion** to create editable text and transform keys.
 
 With the sample phrase, Viral and five seconds, you should see a new composition named **Grisi Motion - Viral** with three staggered text layers. Move the playhead to one second to see the yellow text. The first frame is transparent.
@@ -37,7 +37,7 @@ Each click creates a new 1080 × 1920 composition at 30 fps with one layer per w
 
 ## Long scripts
 
-Paste paragraphs below the controls. The summary shows words, scenes and estimated Auto duration. Each line starts a new scene. Above 12 words, stacks align left and the last word gets at least one second including its entrance. A short manual duration triggers a suggested minimum before generation.
+Paste paragraphs below the controls. The summary shows words, scenes and estimated Auto duration. Each nonempty line counts as a paragraph. With multiple paragraphs the main timeline has one precomposition per paragraph. Open it to edit individual words. Single paragraphs keep their word layers directly in the main composition. Above 12 words, stacks align left and the last word gets at least one second including its entrance. A short manual duration triggers a suggested minimum before generation.
 
 ## Development
 

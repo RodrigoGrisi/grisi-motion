@@ -18,7 +18,7 @@ function splitScript(input) {
                     /^(a|o|os|as|um|uma|de|do|da|para|com|em|e)$/i.test(words[first + 3])) take--;
                 var tokens = words.slice(first, first + take);
                 first += take;
-                groups.push({ tokens: tokens, pause: first === i ? 8 : 0 });
+                groups.push({ paragraph: line, tokens: tokens, pause: first === i ? 8 : 0 });
             }
         }
     }
@@ -77,10 +77,33 @@ function planMotion(input, seconds, style, fonts) {
                 start: start + step * k
             });
         }
-        blocks.push({ words: entries, start: start, end: end });
+        blocks.push({ paragraph: group.paragraph, words: entries, start: start, end: end });
         start = end;
     }
-    return { longScript: script.count > 12, fonts: fonts || ["Impact", "Georgia", "Arial Black"], frames: frames, blocks: blocks, style: style };
+    fonts = fonts || ["Impact"];
+    var support = fonts[1] || fonts[0];
+    return { longScript: script.count > 12, fonts: [fonts[0], support, fonts[2] || support], frames: frames, blocks: blocks, style: style };
+}
+
+// Preserve absolute scene times in the plan and key each nested composition from zero.
+function paragraphTracks(blocks) {
+    var tracks = [];
+    var track;
+    for (var i = 0; i < blocks.length; i++) {
+        var block = blocks[i];
+        if (!track || track.id !== block.paragraph) {
+            track = { id: block.paragraph, start: block.start, blocks: [] };
+            tracks.push(track);
+        }
+        track.end = block.end;
+        var words = [];
+        for (var j = 0; j < block.words.length; j++) {
+            var word = block.words[j];
+            words.push({ text: word.text, role: word.role, start: word.start - track.start });
+        }
+        track.blocks.push({ start: block.start - track.start, end: block.end - track.start, words: words });
+    }
+    return tracks;
 }
 
 // Leave room for the Viral overshoot and the vertical entrance.
@@ -164,8 +187,21 @@ function generateMotion(plan) {
     var comp;
     try {
         comp = app.project.items.addComp("Grisi Motion - " + plan.style, 1080, 1920, 1, plan.frames / 30, 30);
-        for (var i = 0; i < plan.blocks.length; i++)
-            addBlock(comp, plan.blocks[i], plan);
+        var tracks = paragraphTracks(plan.blocks);
+        for (var i = 0; i < tracks.length; i++) {
+            var track = tracks[i];
+            var target = comp;
+            if (tracks.length > 1) {
+                target = app.project.items.addComp(comp.name + " - Paragraph " + (i + 1),
+                    1080, 1920, 1, (track.end - track.start) / 30, 30);
+                var layer = comp.layers.add(target);
+                layer.startTime = track.start / 30;
+                layer.inPoint = track.start / 30;
+                layer.outPoint = track.end / 30;
+            }
+            for (var j = 0; j < track.blocks.length; j++)
+                addBlock(target, track.blocks[j], plan);
+        }
         comp.openInViewer();
         return comp;
     } catch (error) {
@@ -186,15 +222,27 @@ function showPanel(root) {
     ui.add("statictext", undefined, "Duration (Auto or seconds)");
     var duration = ui.add("edittext", undefined, "Auto");
     var families = ["Impact", "Georgia", "Arial Black", "Arial", "Consolas", "Verdana", "Trebuchet MS"];
+    var count = ui.add("dropdownlist", undefined, ["1 font", "2 fonts", "3 fonts"]);
+    count.selection = 0;
+    var rows = [];
     var selectors = [];
     var labels = ["Highlight", "Support 1", "Support 2"];
     for (var i = 0; i < labels.length; i++) {
         var row = ui.add("group");
+        rows.push(row);
         row.add("statictext", undefined, labels[i]);
         var selector = row.add("dropdownlist", undefined, families);
         selector.selection = i;
         selectors.push(selector);
     }
+    function updateFonts() {
+        var n = count.selection.index + 1;
+        rows[0].children[0].text = n === 1 ? "All words" : "Highlight";
+        rows[1].children[0].text = n === 2 ? "Support" : "Support 1";
+        for (var j = 1; j < rows.length; j++) rows[j].visible = j < n;
+        ui.layout.layout(true);
+    }
+    count.onChange = updateFonts;
     var button = ui.add("button", undefined, "Generate Motion");
     var summary = ui.add("statictext", undefined, "Script  /  Paste text below");
     // Keep the growing multiline control last so it cannot cover settings.
@@ -207,13 +255,14 @@ function showPanel(root) {
     };
     button.onClick = function () {
         try {
-            generateMotion(planMotion(input.text, duration.text, style.selection.text, [
-                selectors[0].selection.text, selectors[1].selection.text, selectors[2].selection.text
-            ]));
+            var chosen = [];
+            for (var j = 0; j <= count.selection.index; j++) chosen.push(selectors[j].selection.text);
+            generateMotion(planMotion(input.text, duration.text, style.selection.text, chosen));
         } catch (error) {
             alert(error.message);
         }
     };
+    updateFonts();
     if (!docked) ui.show();
     return ui;
 }

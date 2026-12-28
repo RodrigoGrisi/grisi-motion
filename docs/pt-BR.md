@@ -26,14 +26,14 @@ Se a pasta existir e o arquivo estiver faltando, copie `GrisiMotion.jsx` para el
 
 1. Digite uma frase curta, como “Ideias ganham movimento”.
 2. Escolha Viral (amarelo com escala e opacidade) ou Minimal (branco com opacidade). Mantenha Auto ou informe a duração em segundos (até 3600).
-3. Escolha as fontes. **Highlight** destaca o termo mais longo de cada bloco. **Support 1** e **Support 2** se alternam nas outras palavras. A lista tem sete opções fixas. O editor pode substituir fontes ausentes.
+3. Escolha **1 font** para todas as palavras (padrão), **2 fonts** para destaque e apoio ou **3 fonts** para alternar duas fontes de apoio. Só aparecem os campos necessários. O destaque vai para o termo mais longo do bloco. A lista tem sete opções fixas. O editor pode substituir fontes ausentes.
 4. Clique em **Generate Motion**.
 
 Com a frase do exemplo, o estilo Viral e cinco segundos, você deverá ver uma nova composição chamada **Grisi Motion - Viral** com três camadas de texto. Avance até um segundo na linha do tempo para ver o texto amarelo. O primeiro quadro é transparente.
 
 Cada clique cria uma composição nova de 1080 × 1920 a 30 fps com uma camada por palavra em blocos de até quatro. A escala se adapta a margens fixas. A personalização das cores está prevista. A fixação do painel e o comando Desfazer precisam de teste manual.
 
-Cole o roteiro no campo abaixo dos controles. O painel indica palavras, cenas e duração automática estimada. Cada quebra de linha inicia outra cena. Acima de 12 palavras, o texto se alinha à esquerda e a última palavra de cada cena tem ao menos um segundo em tela, incluindo a entrada. Se a duração for curta demais, o aviso informa o mínimo.
+Cole o roteiro no campo abaixo dos controles. O painel indica palavras, cenas e duração automática estimada. Cada linha não vazia conta como um parágrafo. Com dois ou mais parágrafos, a timeline principal mostra uma pré-composição por parágrafo. Abra cada uma para editar as palavras. Com um único parágrafo, as palavras ficam na composição principal. Acima de 12 palavras, o texto se alinha à esquerda e a última palavra de cada cena tem ao menos um segundo em tela, incluindo a entrada. Se a duração for curta demais, o aviso informa o mínimo.
 
 [SRT](../examples/intro.srt), pré-visualização, presets personalizados e variações ficam para etapas futuras.
 

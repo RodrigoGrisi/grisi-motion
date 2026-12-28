@@ -63,3 +63,25 @@ test("keeps the article with WordPress", () => {
     assert.equal(script.groups[1].tokens[0], "o");
     assert.equal(script.groups[1].tokens[1], "WordPress");
 });
+
+test("only selected fonts are used for all three roles", () => {
+    for (const [selected, expected] of [
+        [["A"], ["A", "A", "A"]],
+        [["A", "B"], ["A", "B", "B"]],
+        [["A", "B", "C"], ["A", "B", "C"]]
+    ]) {
+        const plan = core.planMotion("Uma frase pequena", "Auto", "Viral", selected);
+        assert.deepEqual(Array.from(plan.fonts), expected);
+    }
+});
+
+test("blank lines create no tracks and nested keys are local", () => {
+    const plan = core.planMotion("Um. Dois.\r\n  \nTrês quatro. Cinco.", "Auto", "Minimal");
+    const tracks = core.paragraphTracks(plan.blocks);
+    assert.equal(tracks.length, 2);
+    assert.equal(tracks[0].blocks.length, 2);
+    assert.equal(tracks[1].blocks[0].words[0].start, 0);
+    assert.equal(tracks[1].start, tracks[0].end);
+    assert.equal(tracks[1].end, plan.frames);
+    assert.equal(plan.blocks[2].words[0].start, tracks[1].start);
+});

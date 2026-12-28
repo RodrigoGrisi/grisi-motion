@@ -56,8 +56,21 @@ function generateMotion(plan) {
     var comp;
     try {
         comp = app.project.items.addComp("Grisi Motion - " + plan.style, 1080, 1920, 1, plan.frames / 30, 30);
-        for (var i = 0; i < plan.blocks.length; i++)
-            addBlock(comp, plan.blocks[i], plan);
+        var tracks = paragraphTracks(plan.blocks);
+        for (var i = 0; i < tracks.length; i++) {
+            var track = tracks[i];
+            var target = comp;
+            if (tracks.length > 1) {
+                target = app.project.items.addComp(comp.name + " - Paragraph " + (i + 1),
+                    1080, 1920, 1, (track.end - track.start) / 30, 30);
+                var layer = comp.layers.add(target);
+                layer.startTime = track.start / 30;
+                layer.inPoint = track.start / 30;
+                layer.outPoint = track.end / 30;
+            }
+            for (var j = 0; j < track.blocks.length; j++)
+                addBlock(target, track.blocks[j], plan);
+        }
         comp.openInViewer();
         return comp;
     } catch (error) {

@@ -17,7 +17,7 @@ function splitScript(input) {
                     /^(a|o|os|as|um|uma|de|do|da|para|com|em|e)$/i.test(words[first + 3])) take--;
                 var tokens = words.slice(first, first + take);
                 first += take;
-                groups.push({ tokens: tokens, pause: first === i ? 8 : 0 });
+                groups.push({ paragraph: line, tokens: tokens, pause: first === i ? 8 : 0 });
             }
         }
     }
@@ -76,10 +76,33 @@ function planMotion(input, seconds, style, fonts) {
                 start: start + step * k
             });
         }
-        blocks.push({ words: entries, start: start, end: end });
+        blocks.push({ paragraph: group.paragraph, words: entries, start: start, end: end });
         start = end;
     }
-    return { longScript: script.count > 12, fonts: fonts || ["Impact", "Georgia", "Arial Black"], frames: frames, blocks: blocks, style: style };
+    fonts = fonts || ["Impact"];
+    var support = fonts[1] || fonts[0];
+    return { longScript: script.count > 12, fonts: [fonts[0], support, fonts[2] || support], frames: frames, blocks: blocks, style: style };
+}
+
+// Preserve absolute scene times in the plan and key each nested composition from zero.
+function paragraphTracks(blocks) {
+    var tracks = [];
+    var track;
+    for (var i = 0; i < blocks.length; i++) {
+        var block = blocks[i];
+        if (!track || track.id !== block.paragraph) {
+            track = { id: block.paragraph, start: block.start, blocks: [] };
+            tracks.push(track);
+        }
+        track.end = block.end;
+        var words = [];
+        for (var j = 0; j < block.words.length; j++) {
+            var word = block.words[j];
+            words.push({ text: word.text, role: word.role, start: word.start - track.start });
+        }
+        track.blocks.push({ start: block.start - track.start, end: block.end - track.start, words: words });
+    }
+    return tracks;
 }
 
 // Leave room for the Viral overshoot and the vertical entrance.
