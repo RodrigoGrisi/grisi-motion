@@ -2,7 +2,7 @@
 
 Run `scripts\verify.cmd` on Windows. Override NODE_EXE and EFFECTCRAFT_CLI for custom paths. For pure tests alone use `node --test tests/core.test.js`. GitHub Actions runs the pure tests and checks the committed bundle on Ubuntu. Host tests remain local.
 
-On Windows with Node 26.15.0 and EffectCraft CLI 0.27.0, four unit tests passed and the panel loaded with --empty. The smoke test invoked the palette button callback, checked offset timing and transform keys, then generated a second composition. A separate save and render check showed centered yellow text at 3 seconds in the Viral composition. Desktop docking, undo and full animation bounds remain unverified.
+On Windows with Node 26.15.0 and EffectCraft CLI 0.27.0, six unit tests passed and the panel loaded with --empty. The smoke test invoked the palette button callback, checked offset timing and transform keys, then generated a second composition and a 135-word script in Auto mode. A separate save and render check showed centered yellow text at 3 seconds in the Viral composition. Desktop docking, undo and full animation bounds remain unverified.
 
 ## Pure tests
 

@@ -10,7 +10,7 @@ You need [EffectCraft Desktop](https://github.com/storytold/effectcraft) and one
 
 1. **Download the panel.** Open [GrisiMotion.jsx](dist/GrisiMotion.jsx) on GitHub and click **Download raw file** above the code. If you already downloaded the repository ZIP, extract it and open the `dist` folder instead.
 2. **Install it.** In EffectCraft, choose **File → Scripts → Install ScriptUI Panel…**. Select `GrisiMotion.jsx` from your downloads or the extracted `dist` folder and confirm.
-3. **Open the panel.** Choose **Window → GrisiMotion.jsx**. Look for the **Short text** field and **Generate Motion** button.
+3. **Open the panel.** Choose **Window → GrisiMotion.jsx**. Look for the **Script** field and **Generate Motion** button.
 
 ### If the panel does not appear on Windows
 
@@ -27,13 +27,17 @@ If the folder exists and the file is missing, copy `GrisiMotion.jsx` into it. Re
 **Write → Choose → Generate**
 
 1. Type or paste a short phrase such as “Ideias ganham movimento”.
-2. Choose Viral (yellow highlight and scale bounce) or Minimal (white with a softer rise). Keep five seconds or enter up to 60 seconds.
+2. Choose Viral (yellow highlight and scale bounce) or Minimal (white with a softer rise). Keep Auto or enter a duration in seconds (up to 3600).
 3. Choose three fonts. Highlight styles the longest token in each block. Support 1 and Support 2 alternate on the remaining words. The seven family names are preset choices. Missing fonts may fall back to another family.
 4. Click **Generate Motion** to create editable text and transform keys.
 
 With the sample phrase, Viral and five seconds, you should see a new composition named **Grisi Motion - Viral** with three staggered text layers. Move the playhead to one second to see the yellow text. The first frame is transparent.
 
 Each click creates a new 1080 × 1920 composition at 30 fps with one layer per word in groups of up to four. Text scales to fit fixed insets. Custom colors and SRT are future work. Desktop docking and undo still need manual verification.
+
+## Long scripts
+
+Paste paragraphs below the controls. The summary shows words, scenes and estimated Auto duration. Each line starts a new scene. Above 12 words, stacks align left and the last word gets at least one second including its entrance. A short manual duration triggers a suggested minimum before generation.
 
 ## Development
 

@@ -47,8 +47,8 @@ function addBlock(comp, block, plan) {
         layouts.push(fitWord(layer.sourceRectAtTime(word.start / 30, false), word.role));
     }
     for (var j = 0; j < layers.length; j++)
-        animateWord(layers[j], block.words[j], block.end, layouts[j], stackWords(layouts, j), viral,
-            j === 0 && layers.length > 1 ? block.words[1].start : undefined);
+        animateWord(layers[j], block.words[j], block.end, layouts[j], stackWords(layouts, j, plan.longScript), viral,
+            !plan.longScript && j === 0 && layers.length > 1 ? block.words[1].start : undefined);
 }
 
 function generateMotion(plan) {

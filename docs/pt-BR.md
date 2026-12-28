@@ -8,7 +8,7 @@ Você precisa do [EffectCraft Desktop](https://github.com/storytold/effectcraft)
 
 1. **Baixe o painel.** Abra [GrisiMotion.jsx](../dist/GrisiMotion.jsx) no GitHub e clique em **Download raw file** acima do código. Se você já baixou o ZIP do repositório, extraia o conteúdo e abra a pasta `dist`.
 2. **Instale o arquivo.** No EffectCraft, acesse **File → Scripts → Install ScriptUI Panel…**. Selecione `GrisiMotion.jsx` na pasta de downloads ou na pasta `dist` extraída e confirme.
-3. **Abra o painel.** Acesse **Window → GrisiMotion.jsx**. Procure o campo **Short text** e o botão **Generate Motion**.
+3. **Abra o painel.** Acesse **Window → GrisiMotion.jsx**. Procure o campo **Script** e o botão **Generate Motion**.
 
 ### Se o painel não aparecer no Windows
 
@@ -25,7 +25,7 @@ Se a pasta existir e o arquivo estiver faltando, copie `GrisiMotion.jsx` para el
 **Escrever → Escolher → Gerar**
 
 1. Digite uma frase curta, como “Ideias ganham movimento”.
-2. Escolha Viral (amarelo com escala e opacidade) ou Minimal (branco com opacidade). A duração padrão é de cinco segundos e o limite é de 60 segundos.
+2. Escolha Viral (amarelo com escala e opacidade) ou Minimal (branco com opacidade). Mantenha Auto ou informe a duração em segundos (até 3600).
 3. Escolha as fontes. **Highlight** destaca o termo mais longo de cada bloco. **Support 1** e **Support 2** se alternam nas outras palavras. A lista tem sete opções fixas. O editor pode substituir fontes ausentes.
 4. Clique em **Generate Motion**.
 
@@ -33,7 +33,9 @@ Com a frase do exemplo, o estilo Viral e cinco segundos, você deverá ver uma n
 
 Cada clique cria uma composição nova de 1080 × 1920 a 30 fps com uma camada por palavra em blocos de até quatro. A escala se adapta a margens fixas. A personalização das cores está prevista. A fixação do painel e o comando Desfazer precisam de teste manual.
 
-Roteiros longos, [SRT](../examples/intro.srt), pré-visualização, presets personalizados e variações ficam para etapas futuras.
+Cole o roteiro no campo abaixo dos controles. O painel indica palavras, cenas e duração automática estimada. Cada quebra de linha inicia outra cena. Acima de 12 palavras, o texto se alinha à esquerda e a última palavra de cada cena tem ao menos um segundo em tela, incluindo a entrada. Se a duração for curta demais, o aviso informa o mínimo.
+
+[SRT](../examples/intro.srt), pré-visualização, presets personalizados e variações ficam para etapas futuras.
 
 ## Arquitetura e validação
 

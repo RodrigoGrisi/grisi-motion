@@ -4,7 +4,7 @@ Grisi Motion by Grisicode makes short phrases the visual subject. The proposed M
 
 ## Proposed data flow
 
-1. Accept a short phrase and a preset. Provide a default duration (proposed 5 seconds), font and colors. Keep advanced settings collapsed. Generate Motion validates input before any edits.
+1. Accept a multiline script and a preset. Default to automatic timing with a five-second minimum. Keep advanced settings collapsed. Generate Motion validates input before any edits.
 2. Normalize whitespace, preserve punctuation and split at sentence boundaries or four words. Proposed Auto Highlight rule for Portuguese: select the longest word in each block, breaking ties by first occurrence. Ignore surrounding punctuation when comparing lengths. Skip punctuation-only tokens. Store the chosen index. Allow disabling accents.
 3. Allocate time by cumulative word count. Round each shared boundary once to the nearest frame. Reject intervals too short for the selected motion and suggest increasing the duration.
 4. Presets supply data. Explicit overrides win. Resolve text, colors and motion into a deterministic plan with composition dimensions, fps and blocks containing startFrame, endFrameExclusive, tokens and style. No host objects cross this boundary.
