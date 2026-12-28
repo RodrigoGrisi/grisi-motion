@@ -26,11 +26,12 @@ Se a pasta existir e o arquivo estiver faltando, copie `GrisiMotion.jsx` para el
 
 1. Digite uma frase curta, como “Ideias ganham movimento”.
 2. Escolha Viral (amarelo com escala e opacidade) ou Minimal (branco com opacidade). A duração padrão é de cinco segundos e o limite é de 60 segundos.
-3. Clique em **Generate Motion**.
+3. Escolha as fontes. **Highlight** destaca o termo mais longo de cada bloco. **Support 1** e **Support 2** se alternam nas outras palavras. A lista tem sete opções fixas. O editor pode substituir fontes ausentes.
+4. Clique em **Generate Motion**.
 
-Com a frase do exemplo, o estilo Viral e cinco segundos, você deverá ver uma nova composição chamada **Grisi Motion - Viral** com uma camada de texto. Avance até um segundo na linha do tempo para ver o texto amarelo. O primeiro quadro é transparente.
+Com a frase do exemplo, o estilo Viral e cinco segundos, você deverá ver uma nova composição chamada **Grisi Motion - Viral** com três camadas de texto. Avance até um segundo na linha do tempo para ver o texto amarelo. O primeiro quadro é transparente.
 
-Cada clique cria uma composição nova de 1080 × 1920 a 30 fps com uma camada por bloco de até quatro palavras. A escala se adapta a margens fixas. Destaque por palavra, fontes e cores personalizadas ainda estão previstos. A fixação do painel e o comando Desfazer precisam de teste manual.
+Cada clique cria uma composição nova de 1080 × 1920 a 30 fps com uma camada por palavra em blocos de até quatro. A escala se adapta a margens fixas. A personalização das cores está prevista. A fixação do painel e o comando Desfazer precisam de teste manual.
 
 Roteiros longos, [SRT](../examples/intro.srt), pré-visualização, presets personalizados e variações ficam para etapas futuras.
 

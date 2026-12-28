@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Animate individual words in staggered stacks with three selectable font roles and a large opening word when timing allows.
+
 - Focus the MVP on short text, preset selection and one-click generation. Defer SRT and long scripts.
 
 ### Added

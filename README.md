@@ -27,12 +27,13 @@ If the folder exists and the file is missing, copy `GrisiMotion.jsx` into it. Re
 **Write → Choose → Generate**
 
 1. Type or paste a short phrase such as “Ideias ganham movimento”.
-2. Choose Viral (yellow scale and fade) or Minimal (white fade). Keep five seconds or enter up to 60 seconds.
-3. Click **Generate Motion** to create editable text and transform keys.
+2. Choose Viral (yellow highlight and scale bounce) or Minimal (white with a softer rise). Keep five seconds or enter up to 60 seconds.
+3. Choose three fonts. Highlight styles the longest token in each block. Support 1 and Support 2 alternate on the remaining words. The seven family names are preset choices. Missing fonts may fall back to another family.
+4. Click **Generate Motion** to create editable text and transform keys.
 
-With the sample phrase, Viral and five seconds, you should see a new composition named **Grisi Motion - Viral** with one text layer. Move the playhead to one second to see the yellow text. The first frame is transparent.
+With the sample phrase, Viral and five seconds, you should see a new composition named **Grisi Motion - Viral** with three staggered text layers. Move the playhead to one second to see the yellow text. The first frame is transparent.
 
-Each click creates a new 1080 × 1920 composition at 30 fps with one layer per block of up to four words. Text scales to fit fixed insets. Font and color controls, individual word emphasis and SRT are future work. Desktop docking and undo still need manual verification.
+Each click creates a new 1080 × 1920 composition at 30 fps with one layer per word in groups of up to four. Text scales to fit fixed insets. Custom colors and SRT are future work. Desktop docking and undo still need manual verification.
 
 ## Development
 

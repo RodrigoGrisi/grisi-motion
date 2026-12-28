@@ -13,7 +13,7 @@ Grisi Motion by Grisicode makes short phrases the visual subject. The proposed M
 
 ## Prototype decisions
 
-The owner selected a new composition per generation. The prototype uses one text layer per block and scales measured bounds. Per-word layers and other recommendations below remain proposals.
+The owner selected a new composition per generation. The prototype measures each word separately and animates editable layers in staggered groups. Three font roles control the longest token and alternating supporting words.
 
 | Decision | Recommendation | Trade-off |
 | --- | --- | --- |
