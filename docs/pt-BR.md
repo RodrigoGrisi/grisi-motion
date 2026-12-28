@@ -68,7 +68,7 @@ Escreva o roteiro e escolha a tipografia em **Compose**. Em **Effects**, escolha
 
 ## Fontes do Windows e prévia
 
-O painel portátil inclui sete opções. Para listar as fontes locais, extraia o ZIP do repositório, execute `scripts\windows-fonts.cmd` e instale o arquivo gerado em `dist/windows/GrisiMotion.jsx`. Repita após instalar novas fontes. O utilitário usa o PowerShell e o System.Drawing para incluir somente os nomes das famílias. Algumas podem não estar disponíveis no EffectCraft.
+O painel portátil inclui sete opções. Para listar as fontes locais, extraia o ZIP do repositório, execute `scripts\windows-fonts.cmd` e instale o arquivo gerado em `dist/windows/GrisiMotion.jsx`. Repita após instalar novas fontes. O utilitário combina a lista do System.Drawing com as fontes da pasta do usuário do Windows. A busca usa o nome da família (por exemplo, Montserrat), sem o nome completo do arquivo. Algumas podem não estar disponíveis no EffectCraft.
 
 Cole o roteiro, clique em **Preview** ao lado da fonte e mude a seleção. O visualizador do EffectCraft mostra um trecho da primeira linha. **Stop** pausa as atualizações. A composição de prévia é reutilizada durante a sessão do painel e permanece no projeto. Você pode removê-la manualmente quando terminar.
 

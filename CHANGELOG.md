@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Include per-user Windows font families missed by System.Drawing when building the local panel.
+
 - Move Compose, Effects and Captions into a dedicated navigation row to avoid overlapping docked tab headers.
 
 ### Changed

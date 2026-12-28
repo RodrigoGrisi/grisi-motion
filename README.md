@@ -68,7 +68,7 @@ Enter text and choose typography in **Compose**. In **Effects**, pick Punch (pop
 
 ## Windows fonts and preview
 
-The portable panel includes seven choices. For a local list, extract the repository ZIP and run `scripts\windows-fonts.cmd` on Windows. Install the generated `dist/windows/GrisiMotion.jsx` instead. Repeat after installing new fonts. The helper uses Windows PowerShell and System.Drawing to embed family names only. The list may differ from the fonts EffectCraft can render.
+The portable panel includes seven choices. For a local list, extract the repository ZIP and run `scripts\windows-fonts.cmd` on Windows. Install the generated `dist/windows/GrisiMotion.jsx` instead. Repeat after installing new fonts. The helper combines System.Drawing with the Windows user font folder and embeds only family names. Search by family (for example, Montserrat), not by font file name. The list may differ from the fonts EffectCraft can render.
 
 Paste a script, click **Preview** beside a font and change the selection. The EffectCraft viewer displays a short sample from the first line. **Stop** pauses updates. A separate preview composition stays in the project and can be removed manually when finished. It is reused during the panel session.
 

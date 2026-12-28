@@ -3,7 +3,15 @@ setlocal
 pushd "%~dp0.." || exit /b 1
 powershell.exe -NoProfile -NonInteractive -Command ^
   "$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Drawing;" ^
-  "  $fonts=@([System.Drawing.FontFamily]::Families | ForEach-Object Name | Sort-Object -Unique);" ^
+  "  $names=@([System.Drawing.FontFamily]::Families | ForEach-Object Name);" ^
+  "  $local=Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts';" ^
+  "  if (Test-Path -LiteralPath $local) {" ^
+  "    Add-Type -AssemblyName PresentationCore;" ^
+  "    foreach ($family in [Windows.Media.Fonts]::GetFontFamilies($local + '\')) {" ^
+  "      $names+=@($family.FamilyNames.Values);" ^
+  "    }" ^
+  "  };" ^
+  "  $fonts=@($names | Where-Object { $_ } | Sort-Object -Unique);" ^
   "  if (!$fonts.Count) { throw 'No fonts found' };" ^
   "  $source=[IO.File]::ReadAllText('dist/GrisiMotion.jsx');" ^
   "  $start=$source.IndexOf('/*WINDOWS_FAMILIES*/'); $end=$source.IndexOf('/*END_FAMILIES*/');" ^
