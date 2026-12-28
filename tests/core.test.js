@@ -28,7 +28,7 @@ test("accounts for negative bearings, width limits and unreadable text", () => {
 });
 
 test("staggered entries leave room for motion and use three roles", () => {
-    const plan = core.planMotion("Você sabe das novidades do wordpress 7.2", 3, "Minimal");
+    const plan = core.planMotion("Você sabe das novidades do wordpress 7.2", 3, "Minimal", null, true);
     assert.deepEqual(Array.from(plan.blocks[0].words, w => w.role), [1,2,1,0]);
     for (const block of plan.blocks) {
         let previous = -1;
@@ -60,8 +60,8 @@ test("long scripts preserve paragraphs and allow time to read each full scene", 
 
 test("keeps the article with WordPress", () => {
     const script = core.splitScript("Você sabia que o WordPress recebeu uma nova atualização?");
-    assert.equal(script.groups[1].tokens[0], "o");
-    assert.equal(script.groups[1].tokens[1], "WordPress");
+    assert.equal(script.groups[1].tokens[0], "que o WordPress");
+
 });
 
 test("only selected fonts are used for all three roles", () => {
@@ -84,4 +84,31 @@ test("blank lines create no tracks and nested keys are local", () => {
     assert.equal(tracks[1].start, tracks[0].end);
     assert.equal(tracks[1].end, plan.frames);
     assert.equal(plan.blocks[2].words[0].start, tracks[1].start);
+});
+
+test("font filtering and a single preview line", () => {
+    const fonts = ["Arial", "Arial Black", "Georgia"];
+    assert.deepEqual(core.matchingFonts(fonts, " ARI "), fonts.slice(0, 2));
+    assert.deepEqual(core.matchingFonts(fonts, "missing"), []);
+    assert.equal(core.previewLine("  Seu site está lento?\r\nOutro"), "Seu site está lento?");
+    assert.ok(core.previewLine("frase ".repeat(30)).length <= 48);
+    assert.ok(core.previewLine("").length > 0);
+});
+
+test("Portuguese connectors stay with their neighbors across scene cuts", () => {
+    function rows(text) {
+        return Array.from(core.splitScript(text).groups, g => Array.from(g.tokens)).flat();
+    }
+    assert.deepEqual(rows("de melhoria e apresentamos"), ["de melhoria", "e apresentamos"]);
+    assert.deepEqual(rows("um plano de ação"), ["um plano", "de ação"]);
+    assert.deepEqual(rows("serviço personalizado para o cliente"), ["serviço", "personalizado", "para o cliente"]);
+    assert.deepEqual(rows("personalizado para o"), ["personalizado para o"]);
+    assert.deepEqual(rows("Pronto ? ! Agora , vamos ."), ["Pronto?!", "Agora,", "vamos."]);
+});
+
+test("optional punctuation rows leave numbers intact", () => {
+    const script = core.splitScript("um plano, de ação! 7.2?", true);
+    assert.deepEqual(Array.from(script.groups, g => Array.from(g.tokens)).flat(),
+        ["um", "plano", ",", "de", "ação", "!", "7.2", "?"]);
+    assert.equal(script.count, 5);
 });

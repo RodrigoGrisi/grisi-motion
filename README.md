@@ -28,12 +28,20 @@ If the folder exists and the file is missing, copy `GrisiMotion.jsx` into it. Re
 
 1. Type or paste a short phrase such as “Ideias ganham movimento”.
 2. Choose Viral (yellow highlight and scale bounce) or Minimal (white with a softer rise). Keep Auto or enter a duration in seconds (up to 3600).
-3. Choose **1 font** for all words (default), **2 fonts** for highlight and support, or **3 fonts** to alternate two supporting fonts. Only the selected number of fields appears. Highlight uses the longest token in each block. The seven family names are preset choices. Missing fonts may fall back to another family.
+3. Choose **1 font** for all words (default), **2 fonts** for highlight and support, or **3 fonts** to alternate two supporting fonts. Only the selected number of fields appears. Highlight uses the longest token in each block. Type part of a family name in the field beside each menu. Missing fonts may fall back to another family.
 4. Click **Generate Motion** to create editable text and transform keys.
 
 With the sample phrase, Viral and five seconds, you should see a new composition named **Grisi Motion - Viral** with three staggered text layers. Move the playhead to one second to see the yellow text. The first frame is transparent.
 
-Each click creates a new 1080 × 1920 composition at 30 fps with one layer per word in groups of up to four. Text scales to fit fixed insets. Custom colors and SRT are future work. Desktop docking and undo still need manual verification.
+Each click creates a new 1080 × 1920 composition at 30 fps with one layer per animated line. Text scales to fit fixed insets. Custom colors and SRT are future work. Desktop docking and undo still need manual verification.
+
+By default, Portuguese connectors stay with the next word and trailing punctuation stays attached. For example, **um plano de ação!** becomes two lines, **um plano** and **de ação!**. Enable **Separate short words and punctuation** to animate individual words and trailing punctuation separately. Decimal points stay inside numbers.
+
+## Windows fonts and preview
+
+The portable panel includes seven choices. For a local list, extract the repository ZIP and run `scripts\windows-fonts.cmd` on Windows. Install the generated `dist/windows/GrisiMotion.jsx` instead. Repeat after installing new fonts. The helper uses Windows PowerShell and System.Drawing to embed family names only. The list may differ from the fonts EffectCraft can render.
+
+Paste a script, click **Preview** beside a font and change the selection. The EffectCraft viewer displays a short sample from the first line. **Stop** pauses updates. A separate preview composition stays in the project and can be removed manually when finished. It is reused during the panel session.
 
 ## Long scripts
 

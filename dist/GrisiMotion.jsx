@@ -1,24 +1,67 @@
 (function(root) {
-function splitScript(input) {
+// Bind Portuguese connectors before scene packing so cuts cannot strand them.
+function displayLines(words, separate) {
+    var lines = [];
+    var pending = [];
+    var connector = /^(?:[a-zÀ-ÖØ-öø-ÿ]|de|do|da|dos|das|em|no|na|nos|nas|os|as|ao|aos|às|um|uma|uns|umas|por|para|com|sem|ou|que|se|mas|pra|pro|pelo|pela)$/i;
+    function append(text, count) {
+        lines.push({ text: text, count: count });
+    }
+    for (var i = 0; i < words.length; i++) {
+        var word = words[i];
+        var suffix = word.match(/[.,!?;:…]+$/);
+        var marks = suffix ? suffix[0] : "";
+        var stem = word.slice(0, word.length - marks.length);
+        if (separate) {
+            if (stem) append(stem, 1);
+            if (marks) append(marks, 0);
+        } else if (!stem) {
+            if (pending.length) pending[pending.length - 1] += marks;
+            else if (lines.length) lines[lines.length - 1].text += marks;
+            else pending.push(marks);
+        } else {
+            pending.push(word);
+            if (!connector.test(stem) || /[.!?…]/.test(marks)) {
+                append(pending.join(" "), pending.length);
+                pending = [];
+            }
+        }
+    }
+    if (pending.length) {
+        if (!lines.length) append(pending.join(" "), pending.length);
+        else {
+            lines[lines.length - 1].text += " " + pending.join(" ");
+            lines[lines.length - 1].count += pending.length;
+        }
+    }
+    return lines;
+}
+
+function splitScript(input, separate) {
     var lines = input.trim().split(/[\r\n]+/);
     var groups = [];
     var count = 0;
     for (var line = 0; line < lines.length; line++) {
         if (!lines[line].trim()) continue;
         var words = lines[line].trim().split(/\s+/);
-        count += words.length;
+        var units = displayLines(words, separate);
         var first = 0;
-        for (var i = 1; i <= words.length; i++) {
-            if (i < words.length && !/[.!?…]["'”)]?$/.test(words[i - 1])) continue;
+        for (var i = 1; i <= units.length; i++) {
+            if (i < units.length && !/[.!?…]["'”)]?$/.test(units[i - 1].text)) continue;
             while (first < i) {
-                // Split five words into 3 + 2 instead of leaving a single word.
-                var take = i - first === 5 ? 3 : Math.min(4, i - first);
-                // Keep short Portuguese articles and prepositions with the following noun.
-                if (take === 4 && first + take < i &&
-                    /^(a|o|os|as|um|uma|de|do|da|para|com|em|e)$/i.test(words[first + 3])) take--;
-                var tokens = words.slice(first, first + take);
-                first += take;
-                groups.push({ paragraph: line, tokens: tokens, pause: first === i ? 8 : 0 });
+                var tokens = [];
+                var weight = 0;
+                var limit = i - first === 5 ? 3 : 4;
+                if (i - first === 4 && units[first].count === 2) limit = 2;
+                while (first < i && tokens.length < limit) {
+                    var unit = units[first];
+                    if (tokens.length && weight + unit.count > 4) break;
+                    tokens.push(unit.text);
+                    weight += unit.count;
+                    first++;
+                }
+                count += weight;
+                groups.push({ paragraph: line, tokens: tokens, weight: Math.max(1, weight), pause: first === i ? 8 : 0 });
             }
         }
     }
@@ -33,14 +76,14 @@ function readingTime(script) {
         var group = script.groups[i];
         var base = hold + 7 * (group.tokens.length - 1);
         minimum += base;
-        suggested += Math.max(base, 14 * group.tokens.length + group.pause);
+        suggested += Math.max(base, 14 * group.weight + group.pause);
     }
     return { hold: hold, minimum: minimum, suggested: Math.max(150, suggested) };
 }
 
-function planMotion(input, seconds, style, fonts) {
-    var script = splitScript(input);
-    if (!script.count) throw Error("Enter a script.");
+function planMotion(input, seconds, style, fonts, separate) {
+    var script = splitScript(input, separate);
+    if (!script.groups.length) throw Error("Enter a script.");
     var timing = readingTime(script);
     var value = String(seconds).trim().replace(",", ".").toLowerCase();
     if (value !== "auto" && (!/^\d+(\.\d+)?$/.test(value) || !(+value > 0 && +value <= 3600)))
@@ -56,12 +99,12 @@ function planMotion(input, seconds, style, fonts) {
     var weight = 0;
     var total = 0;
     for (var g = 0; g < script.groups.length; g++)
-        total += 14 * script.groups[g].tokens.length + script.groups[g].pause;
+        total += 14 * script.groups[g].weight + script.groups[g].pause;
     for (var i = 0; i < script.groups.length; i++) {
         var group = script.groups[i];
         var tokens = group.tokens;
         var previous = weight;
-        weight += 14 * tokens.length + group.pause;
+        weight += 14 * group.weight + group.pause;
         var base = timing.hold + 7 * (tokens.length - 1);
         var end = start + base + Math.round(extra * weight / total) - Math.round(extra * previous / total);
         var step = Math.min(script.count > 12 ? 10 : 15, Math.floor((end - start - timing.hold) / Math.max(1, tokens.length - 1)));
@@ -127,6 +170,20 @@ function stackWords(layouts, index, longScript) {
     var item = layouts[index];
     var x = !longScript && index % 2 ? 930 - item.width / 2 : 150 + item.width / 2;
     return [layouts.length === 1 ? 540 : x, 864 - height / 2 + before + item.height / 2, 0];
+}
+
+function previewLine(text) {
+    var line = text.trim().split(/[\r\n]/)[0].replace(/\s+/g, " ");
+    if (!line) return "Grisi Motion   Aa Bb   123";
+    if (line.length <= 48) return line;
+    return Array.from(line).slice(0, 47).join("").replace(/\s+\S*$/, "") + "…";
+}
+
+function matchingFonts(families, query) {
+    var term = query.trim().toLowerCase();
+    return families.filter(function (name) {
+        return name.toLowerCase().indexOf(term) !== -1;
+    });
 }
 
 function animateWord(layer, word, end, layout, target, viral, nextStart) {
@@ -211,6 +268,39 @@ function generateMotion(plan) {
     }
 }
 
+// ScriptUI drawString does not forward the font family to the renderer.
+// Only edit the dedicated preview created by this panel session.
+function renderFontPreview(state, family, sample) {
+    app.beginUndoGroup("Grisi Motion font preview");
+    try {
+        if (!state.comp) {
+            state.name = "Grisi Motion - Font preview " + Date.now();
+            state.comp = app.project.items.addComp(state.name, 1600, 240, 1, 5, 30);
+            state.layer = state.comp.layers.addText(sample);
+            state.layer.name = state.name;
+        }
+        var comp = state.comp;
+        var layer = state.layer;
+        if (comp.name !== state.name || comp.numLayers !== 1 || layer.name !== state.name ||
+            comp.layer(1).id !== layer.id) throw Error("Preview changed. Reopen the panel to preview again.");
+        var doc = new TextDocument(sample);
+        doc.font = family;
+        doc.fontSize = 120;
+        doc.fillColor = [1, 1, 1];
+        layer.property("ADBE Text Properties").property("ADBE Text Document").setValue(doc);
+        var rect = layer.sourceRectAtTime(0, false);
+        if (!(rect.width > 0 && rect.height > 0)) throw Error("Cannot measure this sample.");
+        var scale = Math.min(100, 148000 / rect.width, 18000 / rect.height);
+        var group = layer.property("ADBE Transform Group");
+        group.property("ADBE Anchor Point").setValue([rect.left, rect.top + rect.height / 2, 0]);
+        group.property("ADBE Position").setValue([60, 120, 0]);
+        group.property("ADBE Scale").setValue([scale, scale, 100]);
+        comp.openInViewer();
+    } finally {
+        app.endUndoGroup();
+    }
+}
+
 function showPanel(root) {
     var docked = root instanceof Panel;
     var ui = docked ? root : new Window("palette", "Grisi Motion");
@@ -221,43 +311,97 @@ function showPanel(root) {
     style.selection = 0;
     ui.add("statictext", undefined, "Duration (Auto or seconds)");
     var duration = ui.add("edittext", undefined, "Auto");
-    var families = ["Impact", "Georgia", "Arial Black", "Arial", "Consolas", "Verdana", "Trebuchet MS"];
+    var families = /*WINDOWS_FAMILIES*/["Impact", "Georgia", "Arial Black", "Arial", "Consolas", "Verdana", "Trebuchet MS"]/*END_FAMILIES*/;
+    ui.children[0].text = "GRISI MOTION    /    Search " + families.length + " fonts    /    Preview creates a composition";
     var count = ui.add("dropdownlist", undefined, ["1 font", "2 fonts", "3 fonts"]);
     count.selection = 0;
     var rows = [];
     var selectors = [];
     var labels = ["Highlight", "Support 1", "Support 2"];
-    for (var i = 0; i < labels.length; i++) {
-        var row = ui.add("group");
-        rows.push(row);
-        row.add("statictext", undefined, labels[i]);
-        var selector = row.add("dropdownlist", undefined, families);
-        selector.selection = i;
-        selectors.push(selector);
+    var preview = {};
+    var watching = -1;
+    function refresh(index) {
+        if (watching !== index || !selectors[index].selection) return;
+        try {
+            renderFontPreview(preview, selectors[index].selection.text, previewLine(input.text));
+        } catch (error) {
+            stopPreview();
+            preview = {};
+            alert(error.message);
+        }
     }
+    function stopPreview() {
+        if (watching >= 0) rows[watching].children[3].text = "Preview";
+        watching = -1;
+    }
+    function addPicker(index) {
+        var row = ui.add("group");
+        row.alignment = ["fill", "top"];
+        rows.push(row);
+        row.add("statictext", undefined, labels[index]).preferredSize = [85, 24];
+        var search = row.add("edittext", undefined, "");
+        search.preferredSize = [120, 26];
+        search.helpTip = "Search installed fonts";
+        var selector = row.add("dropdownlist", undefined, families);
+        selector.preferredSize = [210, 26];
+        selector.alignment = ["fill", "center"];
+        var preferred = families.indexOf(["Impact", "Georgia", "Arial Black"][index]);
+        selector.selection = preferred < 0 ? 0 : preferred;
+        selectors.push(selector);
+        var toggle = row.add("button", undefined, "Preview");
+        toggle.onClick = function () {
+            var active = watching === index;
+            stopPreview();
+            if (active || !selector.selection) return;
+            watching = index;
+            toggle.text = "Stop";
+            refresh(index);
+        };
+        selector.onChange = function () { refresh(index); };
+        search.onChanging = function () {
+            var matches = matchingFonts(families, search.text);
+            var previous = selector.selection ? selector.selection.text : "";
+            selector.removeAll();
+            for (var j = 0; j < matches.length; j++) selector.add("item", matches[j]);
+            toggle.enabled = matches.length > 0;
+            if (matches.length) selector.selection = Math.max(0, matches.indexOf(previous));
+            else stopPreview();
+        };
+        search.onChange = function () { refresh(index); };
+    }
+    for (var i = 0; i < labels.length; i++) addPicker(i);
     function updateFonts() {
         var n = count.selection.index + 1;
+        if (watching >= n) stopPreview();
         rows[0].children[0].text = n === 1 ? "All words" : "Highlight";
         rows[1].children[0].text = n === 2 ? "Support" : "Support 1";
         for (var j = 1; j < rows.length; j++) rows[j].visible = j < n;
         ui.layout.layout(true);
     }
     count.onChange = updateFonts;
+    var separate = ui.add("checkbox", undefined, "Separate short words and punctuation");
+    separate.value = false;
     var button = ui.add("button", undefined, "Generate Motion");
     var summary = ui.add("statictext", undefined, "Script  /  Paste text below");
     // Keep the growing multiline control last so it cannot cover settings.
     var input = ui.add("edittext", undefined, "", { multiline: true });
     input.preferredSize = [280, 240];
     input.onChanging = function () {
-        var script = splitScript(input.text);
+        var script = splitScript(input.text, separate.value);
         summary.text = "Script  /  " + script.count + " words  /  " + script.groups.length +
             " scenes  /  Auto: " + (script.count ? (readingTime(script).suggested / 30).toFixed(1) : "0") + " s";
     };
+    separate.onClick = input.onChanging;
+    input.onChange = function () { if (watching >= 0) refresh(watching); };
     button.onClick = function () {
         try {
             var chosen = [];
-            for (var j = 0; j <= count.selection.index; j++) chosen.push(selectors[j].selection.text);
-            generateMotion(planMotion(input.text, duration.text, style.selection.text, chosen));
+            for (var j = 0; j <= count.selection.index; j++) {
+                if (!selectors[j].selection) throw Error("Clear the font search or choose a matching family.");
+                chosen.push(selectors[j].selection.text);
+            }
+            stopPreview();
+            generateMotion(planMotion(input.text, duration.text, style.selection.text, chosen, separate.value));
         } catch (error) {
             alert(error.message);
         }

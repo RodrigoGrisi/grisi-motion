@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Group Portuguese connectors and punctuation into readable lines by default, with an opt-in for separate animation.
+
 - Show one to three font selectors and group multiline scripts into paragraph precompositions.
 
 - Support multiline scripts, automatic reading time and left-aligned long-form scenes. Place the editor below settings.
@@ -13,6 +15,8 @@
 - Focus the MVP on short text, preset selection and one-click generation. Defer SRT and long scripts.
 
 ### Added
+
+- Searchable font menus, optional Windows family discovery and live sample composition in the viewer.
 
 - Ready-to-install JSX, bilingual download instructions and a CI check for stale builds.
 

@@ -79,3 +79,36 @@ function generateMotion(plan) {
         app.endUndoGroup();
     }
 }
+
+// ScriptUI drawString does not forward the font family to the renderer.
+// Only edit the dedicated preview created by this panel session.
+function renderFontPreview(state, family, sample) {
+    app.beginUndoGroup("Grisi Motion font preview");
+    try {
+        if (!state.comp) {
+            state.name = "Grisi Motion - Font preview " + Date.now();
+            state.comp = app.project.items.addComp(state.name, 1600, 240, 1, 5, 30);
+            state.layer = state.comp.layers.addText(sample);
+            state.layer.name = state.name;
+        }
+        var comp = state.comp;
+        var layer = state.layer;
+        if (comp.name !== state.name || comp.numLayers !== 1 || layer.name !== state.name ||
+            comp.layer(1).id !== layer.id) throw Error("Preview changed. Reopen the panel to preview again.");
+        var doc = new TextDocument(sample);
+        doc.font = family;
+        doc.fontSize = 120;
+        doc.fillColor = [1, 1, 1];
+        layer.property("ADBE Text Properties").property("ADBE Text Document").setValue(doc);
+        var rect = layer.sourceRectAtTime(0, false);
+        if (!(rect.width > 0 && rect.height > 0)) throw Error("Cannot measure this sample.");
+        var scale = Math.min(100, 148000 / rect.width, 18000 / rect.height);
+        var group = layer.property("ADBE Transform Group");
+        group.property("ADBE Anchor Point").setValue([rect.left, rect.top + rect.height / 2, 0]);
+        group.property("ADBE Position").setValue([60, 120, 0]);
+        group.property("ADBE Scale").setValue([scale, scale, 100]);
+        comp.openInViewer();
+    } finally {
+        app.endUndoGroup();
+    }
+}
