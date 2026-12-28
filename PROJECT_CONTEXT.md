@@ -11,7 +11,9 @@ Grisi Motion by Grisicode makes short phrases the visual subject. The proposed M
 5. The host adapter creates layers and measures styled text. Pure layout consumes measured bounds, accounts for left/top offsets and centers the group inside the inset rectangle. Reduce size with a bounded search, reserve space for motion extrema and fail visibly below minimum size. Test intermediate poses too.
 6. Motion maps each block to property values and frame offsets. Convert frames to seconds at the adapter boundary. Close the undo group in finally. If measurement or writing fails, stop, identify partial output and explain undo. Never delete existing work.
 
-## Decisions awaiting owner approval
+## Prototype decisions
+
+The owner selected a new composition per generation. The prototype uses one text layer per block and scales measured bounds. Per-word layers and other recommendations below remain proposals.
 
 | Decision | Recommendation | Trade-off |
 | --- | --- | --- |

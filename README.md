@@ -2,17 +2,41 @@
 
 Grisicode's open-source kinetic typography panel for EffectCraft. Turn a script into editable motion design for Reels, TikTok and Shorts.
 
-**Planning stage · unreleased**. No installable panel or verified host version yet. [Português](docs/pt-BR.md)
+**Unreleased prototype** tested with EffectCraft CLI 0.27.0 on Windows. [Português](docs/pt-BR.md)
 
-## Intended workflow
+## Install in EffectCraft
+
+You need [EffectCraft Desktop](https://github.com/storytold/effectcraft) and one JSX file. You can skip Node.js, Git and the development setup.
+
+1. **Download the panel.** Open [GrisiMotion.jsx](dist/GrisiMotion.jsx) on GitHub and click **Download raw file** above the code. If you already downloaded the repository ZIP, extract it and open the `dist` folder instead.
+2. **Install it.** In EffectCraft, choose **File → Scripts → Install ScriptUI Panel…**. Select `GrisiMotion.jsx` from your downloads or the extracted `dist` folder and confirm.
+3. **Open the panel.** Choose **Window → GrisiMotion.jsx**. Look for the **Short text** field and **Generate Motion** button.
+
+### If the panel does not appear on Windows
+
+Check that the file is named `GrisiMotion.jsx` and has no extra `.txt` or `.html` extension. Save your work and close EffectCraft. Press **Win + R**, paste the folder path below and press **Enter**.
+
+```text
+%APPDATA%\EffectCraft\Scripts\ScriptUI Panels
+```
+
+If the folder exists and the file is missing, copy `GrisiMotion.jsx` into it. Reopen EffectCraft and check the **Window** menu.
+
+## First animation
 
 **Write → Choose → Generate**
 
 1. Type or paste a short phrase such as “Ideias ganham movimento”.
-2. Choose a style. Keep the defaults or change duration, font and colors.
+2. Choose Viral (yellow scale and fade) or Minimal (white fade). Keep five seconds or enter up to 60 seconds.
 3. Click **Generate Motion** to create editable text and transform keys.
 
-The panel will group words, highlight selected terms automatically and fit the text inside safe margins. SRT and long scripts are planned for later.
+With the sample phrase, Viral and five seconds, you should see a new composition named **Grisi Motion - Viral** with one text layer. Move the playhead to one second to see the yellow text. The first frame is transparent.
+
+Each click creates a new 1080 × 1920 composition at 30 fps with one layer per block of up to four words. Text scales to fit fixed insets. Font and color controls, individual word emphasis and SRT are future work. Desktop docking and undo still need manual verification.
+
+## Development
+
+Use Node.js 26.15.0 from the repository root. Run `node --test tests/core.test.js` and `node scripts/build.js`. On Windows, `scripts\verify.cmd` also runs the EffectCraft CLI checks. Commit the rebuilt `dist/GrisiMotion.jsx` alongside source changes.
 
 ## Project guide
 

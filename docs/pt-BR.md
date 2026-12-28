@@ -1,22 +1,42 @@
 # Grisi Motion em português
 
-Projeto da Grisicode para criar composições de tipografia cinética no EffectCraft. Estamos na fase de planejamento. Ainda não há painel instalável nem versão do editor homologada.
+O Grisi Motion da Grisicode transforma frases curtas em texto animado editável para vídeos verticais. Este protótipo foi testado na CLI do EffectCraft 0.27.0 no Windows.
 
-## Fluxo proposto
+## Instalação
+
+Você precisa do [EffectCraft Desktop](https://github.com/storytold/effectcraft) e de um único arquivo JSX. Pode pular a instalação do Node.js, do Git e das ferramentas de desenvolvimento.
+
+1. **Baixe o painel.** Abra [GrisiMotion.jsx](../dist/GrisiMotion.jsx) no GitHub e clique em **Download raw file** acima do código. Se você já baixou o ZIP do repositório, extraia o conteúdo e abra a pasta `dist`.
+2. **Instale o arquivo.** No EffectCraft, acesse **File → Scripts → Install ScriptUI Panel…**. Selecione `GrisiMotion.jsx` na pasta de downloads ou na pasta `dist` extraída e confirme.
+3. **Abra o painel.** Acesse **Window → GrisiMotion.jsx**. Procure o campo **Short text** e o botão **Generate Motion**.
+
+### Se o painel não aparecer no Windows
+
+Confira se o nome do arquivo é `GrisiMotion.jsx`, sem `.txt` ou `.html` no final. Salve seu trabalho e feche o EffectCraft. Pressione **Win + R**, cole o caminho abaixo e pressione **Enter**.
+
+```text
+%APPDATA%\EffectCraft\Scripts\ScriptUI Panels
+```
+
+Se a pasta existir e o arquivo estiver faltando, copie `GrisiMotion.jsx` para ela. Abra o EffectCraft novamente e confira o menu **Window**.
+
+## Primeira animação
 
 **Escrever → Escolher → Gerar**
 
 1. Digite uma frase curta, como “Ideias ganham movimento”.
-2. Escolha um estilo. Se quiser, ajuste duração, fonte e cores.
+2. Escolha Viral (amarelo com escala e opacidade) ou Minimal (branco com opacidade). A duração padrão é de cinco segundos e o limite é de 60 segundos.
 3. Clique em **Generate Motion**.
 
-O painel deverá formar blocos de até quatro palavras, destacar termos automaticamente e ajustar o texto à área segura. As camadas e os keyframes continuarão editáveis. A proposta inicial é usar cinco segundos por padrão e destacar a palavra mais longa de cada bloco, com opção de desligar o destaque.
+Com a frase do exemplo, o estilo Viral e cinco segundos, você deverá ver uma nova composição chamada **Grisi Motion - Viral** com uma camada de texto. Avance até um segundo na linha do tempo para ver o texto amarelo. O primeiro quadro é transparente.
+
+Cada clique cria uma composição nova de 1080 × 1920 a 30 fps com uma camada por bloco de até quatro palavras. A escala se adapta a margens fixas. Destaque por palavra, fontes e cores personalizadas ainda estão previstos. A fixação do painel e o comando Desfazer precisam de teste manual.
 
 Roteiros longos, [SRT](../examples/intro.srt), pré-visualização, presets personalizados e variações ficam para etapas futuras.
 
 ## Arquitetura e validação
 
-O painel ScriptUI coleta os dados. Módulos JavaScript calculam blocos, tempos, estilos, posições e animações. Um adaptador concentra as chamadas ao EffectCraft e mede o texto. A proposta é distribuir um único JSX sem dependências externas.
+O painel ScriptUI coleta os dados. Módulos JavaScript calculam blocos, tempos, estilos, posições e animações. Um adaptador concentra as chamadas ao EffectCraft e mede o texto. Para compilar e testar no Windows com Node.js 26.15.0 e a CLI do EffectCraft, execute `scripts\verify.cmd` na raiz.
 
 A [análise técnica](effectcraft.md) registra o suporte documentado. Precisamos testar medição, fontes, acentuação, persistência e desfazer no editor. As margens propostas são ajustáveis e precisam de validação em aparelhos reais.
 
