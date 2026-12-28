@@ -1,32 +1,16 @@
 # Grisi Motion
 
-Grisicode's open-source kinetic typography panel for EffectCraft. Turn a script into editable motion design for Reels, TikTok and Shorts.
+Grisicode's open-source kinetic typography panel for Adobe After Effects 2026. Turn a script into editable motion design for Reels, TikTok and Shorts.
 
-**Unreleased prototype** tested with EffectCraft CLI 0.27.0 on Windows. [Português](docs/pt-BR.md)
+**Experimental · After Effects 26.0 on Windows** · [Português](docs/pt-BR.md)
 
-## Adobe After Effects 2026 (experimental)
+## Install
 
-Download [GrisiMotion-AE.jsx](dist/GrisiMotion-AE.jsx) for After Effects 26.0 on Windows. Run it with **File → Scripts → Run Script File…** or copy it to `Support Files/Scripts/ScriptUI Panels` under the Adobe After Effects 2026 installation. Restart After Effects and select **Window → GrisiMotion-AE.jsx**. Adobe reads its own font catalog. Skip the Windows font helper for this build.
+1. Open [GrisiMotion-AE.jsx](dist/GrisiMotion-AE.jsx) and select **Download raw file**. No Node.js installation is needed to use the panel.
+2. For a floating panel, select **File → Scripts → Run Script File…** in After Effects and choose the JSX.
+3. For a dockable panel, copy the JSX into `Support Files/Scripts/ScriptUI Panels` under the After Effects 2026 installation. Save your work, restart the editor and choose **Window → GrisiMotion-AE.jsx**.
 
-Native rendering and docking still need verification. See [Adobe checks](tests/README.md).
-
-## Install in EffectCraft
-
-You need [EffectCraft Desktop](https://github.com/storytold/effectcraft) and one JSX file. You can skip Node.js, Git and the development setup.
-
-1. **Download the panel.** Open [GrisiMotion.jsx](dist/GrisiMotion.jsx) on GitHub and click **Download raw file** above the code. If you already downloaded the repository ZIP, extract it and open the `dist` folder instead.
-2. **Install it.** In EffectCraft, choose **File → Scripts → Install ScriptUI Panel…**. Select `GrisiMotion.jsx` from your downloads or the extracted `dist` folder and confirm.
-3. **Open the panel.** Choose **Window → GrisiMotion.jsx**. Look for the **Script** field and **Generate Motion** button.
-
-### If the panel does not appear on Windows
-
-Check that the file is named `GrisiMotion.jsx` and has no extra `.txt` or `.html` extension. Save your work and close EffectCraft. Press **Win + R**, paste the folder path below and press **Enter**.
-
-```text
-%APPDATA%\EffectCraft\Scripts\ScriptUI Panels
-```
-
-If the folder exists and the file is missing, copy `GrisiMotion.jsx` into it. Reopen EffectCraft and check the **Window** menu.
+Native rendering, docking and undo still need verification. See [test status](tests/README.md).
 
 ## First animation
 
@@ -70,13 +54,11 @@ Paste a script in **Compose**, open **Scenes** and click **Preview Scenes**. Edi
 
 ## Mix effects
 
-Enter text and choose typography in **Compose**. In **Effects**, pick Punch (pop and shrink), Editorial (alternating sides and lift) or Signal (quick horizontal shifts). Adjust movement, scale, entrance speed, exit and fade independently. Selecting a mix or changing a setting enables custom effects for every scene. Uncheck **Use custom effects** to restore the original Viral or Minimal animation. Use the top buttons to switch between Compose, Effects and Captions. Generate motion from Compose or Effects. Digital shift is a motion effect and does not distort pixels.
+Enter text and choose typography in **Compose**. In **Effects**, pick Punch (pop and shrink), Editorial (alternating sides and lift) or Signal (quick horizontal shifts). Adjust movement, scale, entrance speed, exit and fade independently. Selecting a mix or changing a setting enables custom effects for every scene. Uncheck **Use custom effects** to restore the original Viral or Minimal animation. Use the top buttons to switch between Compose, Effects, Captions and Scenes. Generate motion from Compose or Effects. Digital shift is a motion effect and does not distort pixels.
 
-## Windows fonts and preview
+## Fonts and preview
 
-The portable panel includes seven choices. For a local list, extract the repository ZIP and run `scripts\windows-fonts.cmd` on Windows. Install the generated `dist/windows/GrisiMotion.jsx` instead. Repeat after installing new fonts. The helper combines System.Drawing with the Windows user font folder and embeds only family names. Search by family (for example, Montserrat), not by font file name. The list may differ from the fonts EffectCraft can render.
-
-Paste a script, click **Preview** beside a font and change the selection. The EffectCraft viewer displays a short sample from the first line. **Stop** pauses updates. A separate preview composition stays in the project and can be removed manually when finished. It is reused during the panel session.
+Search by the font name shown in the Adobe catalog. Paste a script, click **Preview** beside a font and change the selection. The After Effects viewer displays a short sample from the first line. **Stop** pauses updates. A separate preview composition stays in the project and can be removed manually when finished. It is reused during the panel session.
 
 ## Long scripts
 
@@ -84,14 +66,13 @@ Paste paragraphs below the controls. The summary shows words, scenes and estimat
 
 ## Development
 
-Use Node.js 26.15.0 from the repository root. Run `node --test tests/core.test.js` and `node scripts/build.js`. On Windows, `scripts\verify.cmd` also runs the EffectCraft CLI checks. Commit the rebuilt `dist/GrisiMotion.jsx` alongside source changes.
+Use Node.js 26.15.0 from the repository root. Run `node --test tests/core.test.js` and `node scripts/build.js`, or run `scripts\verify.cmd` on Windows. Commit the rebuilt `dist/GrisiMotion-AE.jsx` alongside source changes.
 
 ## Project guide
 
-- [Host evidence and gaps](docs/effectcraft.md)
 - [Architecture and pending decisions](PROJECT_CONTEXT.md)
 - [Milestones and acceptance](ROADMAP.md)
 - [Verification plan](tests/README.md)
 - [Contributing](CONTRIBUTING.md) and [changes](CHANGELOG.md)
 
-[MIT](LICENSE) for original project files. EffectCraft and fonts are separate installations. No runtime dependencies or fonts are distributed.
+[MIT](LICENSE) for original project files. After Effects and fonts are separate installations. No runtime dependencies or fonts are distributed.

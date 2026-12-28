@@ -1,30 +1,12 @@
 # Grisi Motion em português
 
-O Grisi Motion da Grisicode transforma frases curtas em texto animado editável para vídeos verticais. Este protótipo foi testado na CLI do EffectCraft 0.27.0 no Windows.
+O Grisi Motion da Grisicode transforma frases curtas em texto animado editável para vídeos verticais. O painel é experimental e tem como alvo o Adobe After Effects 26.0 no Windows.
 
 ## Adobe After Effects 2026 (experimental)
 
-Baixe [GrisiMotion-AE.jsx](../dist/GrisiMotion-AE.jsx). Para testar sem reiniciar, use **Arquivo → Scripts → Executar arquivo de script…**. Para acoplar o painel, copie o arquivo para `Support Files/Scripts/ScriptUI Panels` dentro da instalação do After Effects 2026. Salve o trabalho, reinicie o editor e abra **Janela → GrisiMotion-AE.jsx**. A versão Adobe consulta o catálogo do próprio editor. O utilitário de fontes do Windows é exclusivo da versão EffectCraft.
+Baixe [GrisiMotion-AE.jsx](../dist/GrisiMotion-AE.jsx). Para testar sem reiniciar, use **Arquivo → Scripts → Executar arquivo de script…**. Para acoplar o painel, copie o arquivo para `Support Files/Scripts/ScriptUI Panels` dentro da instalação do After Effects 2026. Salve o trabalho, reinicie o editor e abra **Janela → GrisiMotion-AE.jsx**. A versão Adobe consulta o catálogo do próprio editor.
 
 A geração e a fixação do painel no After Effects 26.0 ainda precisam de validação visual.
-
-## Instalação no EffectCraft
-
-Você precisa do [EffectCraft Desktop](https://github.com/storytold/effectcraft) e de um único arquivo JSX. Pode pular a instalação do Node.js, do Git e das ferramentas de desenvolvimento.
-
-1. **Baixe o painel.** Abra [GrisiMotion.jsx](../dist/GrisiMotion.jsx) no GitHub e clique em **Download raw file** acima do código. Se você já baixou o ZIP do repositório, extraia o conteúdo e abra a pasta `dist`.
-2. **Instale o arquivo.** No EffectCraft, acesse **File → Scripts → Install ScriptUI Panel…**. Selecione `GrisiMotion.jsx` na pasta de downloads ou na pasta `dist` extraída e confirme.
-3. **Abra o painel.** Acesse **Window → GrisiMotion.jsx**. Procure o campo **Script** e o botão **Generate Motion**.
-
-### Se o painel não aparecer no Windows
-
-Confira se o nome do arquivo é `GrisiMotion.jsx`, sem `.txt` ou `.html` no final. Salve seu trabalho e feche o EffectCraft. Pressione **Win + R**, cole o caminho abaixo e pressione **Enter**.
-
-```text
-%APPDATA%\EffectCraft\Scripts\ScriptUI Panels
-```
-
-Se a pasta existir e o arquivo estiver faltando, copie `GrisiMotion.jsx` para ela. Abra o EffectCraft novamente e confira o menu **Window**.
 
 ## Primeira animação
 
@@ -37,7 +19,7 @@ Se a pasta existir e o arquivo estiver faltando, copie `GrisiMotion.jsx` para el
 
 Com a frase do exemplo, o estilo Viral e cinco segundos, você deverá ver uma nova composição chamada **Grisi Motion - Viral** com três camadas de texto. Avance até um segundo na linha do tempo para ver o texto amarelo. O primeiro quadro é transparente.
 
-Cada clique cria uma composição nova de 1080 × 1920 a 30 fps com uma camada por linha animada. A escala se adapta a margens fixas. A personalização das cores está prevista. A fixação do painel e o comando Desfazer precisam de teste manual.
+Cada clique cria uma composição nova de 1080 × 1920 a 30 fps com uma camada por linha animada. A escala se adapta a margens fixas. A fixação do painel e o comando Desfazer precisam de teste manual.
 
 Cole o roteiro no campo abaixo dos controles. O painel indica palavras, cenas e duração automática estimada. Cada linha não vazia conta como um parágrafo. Com dois ou mais parágrafos, a timeline principal mostra uma pré-composição por parágrafo. Abra cada uma para editar as palavras. Com um único parágrafo, as palavras ficam na composição principal. Acima de 12 palavras, o texto se alinha à esquerda e a última palavra de cada cena tem ao menos um segundo em tela, incluindo a entrada. Se a duração for curta demais, o aviso informa o mínimo.
 
@@ -70,19 +52,15 @@ Cole o roteiro em **Compose**, abra **Scenes** e clique em **Preview Scenes**. E
 
 ## Combinar efeitos
 
-Escreva o roteiro e escolha a tipografia em **Compose**. Em **Effects**, escolha Punch (impacto e redução), Editorial (lados alternados e saída para cima) ou Signal (deslocamentos horizontais rápidos). Ajuste movimento, escala, velocidade da entrada, saída e fade. Alterar um controle ativa a combinação para todas as cenas. Desmarque **Use custom effects** para recuperar a animação original de Viral ou Minimal. Use os botões superiores para alternar entre Compose, Effects e Captions. Gere a animação em Compose ou Effects.
+Escreva o roteiro e escolha a tipografia em **Compose**. Em **Effects**, escolha Punch (impacto e redução), Editorial (lados alternados e saída para cima) ou Signal (deslocamentos horizontais rápidos). Ajuste movimento, escala, velocidade da entrada, saída e fade. Alterar um controle ativa a combinação para todas as cenas. Desmarque **Use custom effects** para recuperar a animação original de Viral ou Minimal. Use os botões superiores para alternar entre Compose, Effects, Captions e Scenes. Gere a animação em Compose ou Effects.
 
-## Fontes do Windows e prévia
+## Fontes e prévia
 
-O painel portátil inclui sete opções. Para listar as fontes locais, extraia o ZIP do repositório, execute `scripts\windows-fonts.cmd` e instale o arquivo gerado em `dist/windows/GrisiMotion.jsx`. Repita após instalar novas fontes. O utilitário combina a lista do System.Drawing com as fontes da pasta do usuário do Windows. A busca usa o nome da família (por exemplo, Montserrat), sem o nome completo do arquivo. Algumas podem não estar disponíveis no EffectCraft.
-
-Cole o roteiro, clique em **Preview** ao lado da fonte e mude a seleção. O visualizador do EffectCraft mostra um trecho da primeira linha. **Stop** pausa as atualizações. A composição de prévia é reutilizada durante a sessão do painel e permanece no projeto. Você pode removê-la manualmente quando terminar.
+Pesquise pelo nome da fonte no catálogo da Adobe. Cole o roteiro, clique em **Preview** ao lado da fonte e mude a seleção. O visualizador do After Effects mostra um trecho da primeira linha. **Stop** pausa as atualizações. A composição de prévia é reutilizada durante a sessão do painel e permanece no projeto. Você pode removê-la manualmente quando terminar.
 
 ## Arquitetura e validação
 
-O painel ScriptUI coleta os dados. Módulos JavaScript calculam blocos, tempos, estilos, posições e animações. Um adaptador concentra as chamadas ao EffectCraft e mede o texto. Para compilar e testar no Windows com Node.js 26.15.0 e a CLI do EffectCraft, execute `scripts\verify.cmd` na raiz.
-
-A [análise técnica](effectcraft.md) registra o suporte documentado. Precisamos testar medição, fontes, acentuação, persistência e desfazer no editor. As margens propostas são ajustáveis e precisam de validação em aparelhos reais.
+A interface usa ScriptUI e a geração usa ExtendScript. Com Node.js 26.15.0 no Windows, execute `scripts\verify.cmd` na raiz para rodar os testes e gerar o JSX. No After Effects, execute `dist/smoke-AE.jsx` para testar a interface sem editar o projeto. A validação visual e os testes de geração ainda estão pendentes.
 
 ## Entregas e colaboração
 

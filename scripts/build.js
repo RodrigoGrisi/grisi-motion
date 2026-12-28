@@ -1,16 +1,18 @@
 const fs = require("node:fs");
-const source = ["core", "captions", "motion", "host", "panel"].map(name =>
-    fs.readFileSync("src/" + name + ".js", "utf8").replace(/\r\n/g, "\n")
-).join("\n");
-fs.mkdirSync("dist", { recursive: true });
-function bundle(name, entry, ae = false) {
-    const adapter = ae ? fs.readFileSync("src/after-effects.js", "utf8").replace(/\r\n/g, "\n") : "";
-    const init = ae ? "afterEffectsAdapter()" : "null";
-    const header = ae ? "\uFEFF#target aftereffects\n" : "";
-    fs.writeFileSync("dist/" + name + ".jsx", header + "(function(root) {\n" + adapter +
-        "\nvar adobe = " + init + ";\n" + source + "\n" + entry + "\n})(this);\n");
+
+function read(path) {
+    return fs.readFileSync(path, "utf8").replace(/\r\n/g, "\n");
 }
-bundle("GrisiMotion", "showPanel(root);");
-bundle("GrisiMotion-AE", "showPanel(root);", true);
-bundle("smoke-AE", fs.readFileSync("tests/after-effects.jsx", "utf8"), true);
-bundle("smoke", fs.readFileSync("tests/smoke.jsx", "utf8"));
+
+const source = ["after-effects", "core", "captions", "motion", "host", "panel"]
+    .map(name => read("src/" + name + ".js")).join("\n");
+
+fs.mkdirSync("dist", { recursive: true });
+function bundle(name, entry) {
+    const jsx = "\uFEFF#target aftereffects\n(function(root) {\n" + source +
+        "\nvar adobe = afterEffectsAdapter();\n" + entry + "\n})(this);\n";
+    fs.writeFileSync("dist/" + name + ".jsx", jsx);
+}
+
+bundle("GrisiMotion-AE", "showPanel(root);");
+bundle("smoke-AE", read("tests/after-effects.jsx"));

@@ -43,7 +43,6 @@ function afterEffectsAdapter() {
     };
 }
 
-var adobe = afterEffectsAdapter();
 // Local helpers keep shared code compatible with ExtendScript without modifying global prototypes.
 function trimText(value) { return value.replace(/^[\s\uFEFF]+|[\s\uFEFF]+$/g, ""); }
 function eachValue(values, fn) {
@@ -489,13 +488,12 @@ function effectTracks(start, end, layout, target, index, fx) {
     return tracks;
 }
 
-function fontName(name) { return adobe ? adobe.fontName(name) : name; }
 function transformGroup(layer) {
     var group = layer.property("ADBE Transform Group");
-    return adobe ? adobe.transform(group) : group;
+    return adobe.transform(group);
 }
 function addStyledText(comp, doc) {
-    if (adobe) adobe.prepare(doc);
+    adobe.prepare(doc);
     return comp.layers.addText(doc);
 }
 
@@ -512,8 +510,8 @@ function generateCaptions(input, timed, font, bottom, allCaps, colors) {
         comp.layers.add(video);
         for (var i = 0; i < cues.length; i++) {
             var cue = cues[i];
-            var doc = new TextDocument(captionLines(displayCase(cue.text, allCaps)).replace(/\n/g, adobe ? "\r" : "\n"));
-            doc.font = fontName(font);
+            var doc = new TextDocument(captionLines(displayCase(cue.text, allCaps)).replace(/\n/g, "\r"));
+            doc.font = adobe.fontName(font);
             doc.fontSize = Math.min(w * 0.069, h * 0.075);
             doc.fillColor = colors && colors.length ? colors[i % colors.length] : [1, 1, 1];
             doc.applyStroke = true;
@@ -595,7 +593,7 @@ function addBlock(comp, block, plan) {
         var word = block.words[i];
         var doc = new TextDocument(displayCase(word.text, plan.allCaps));
         doc.fontSize = 192;
-        doc.font = fontName(plan.fonts[word.role]);
+        doc.font = adobe.fontName(plan.fonts[word.role]);
         doc.fillColor = motionColor(plan.colors, word.role, viral);
         var layer = addStyledText(comp, doc);
         layer.inPoint = word.start / 30;
@@ -646,7 +644,6 @@ function generateMotion(plan) {
     }
 }
 
-// ScriptUI drawString does not forward the font family to the renderer.
 // Only edit the dedicated preview created by this panel session.
 function renderFontPreview(state, family, sample, color) {
     app.beginUndoGroup("Grisi Motion font preview");
@@ -662,10 +659,10 @@ function renderFontPreview(state, family, sample, color) {
         if (comp.name !== state.name || comp.numLayers !== 1 || layer.name !== state.name ||
             comp.layer(1).id !== layer.id) throw Error("Preview changed. Reopen the panel to preview again.");
         var doc = new TextDocument(sample);
-        doc.font = fontName(family);
+        doc.font = adobe.fontName(family);
         doc.fontSize = 120;
         doc.fillColor = color || [1, 1, 1];
-        if (adobe) adobe.prepare(doc);
+        adobe.prepare(doc);
         layer.property("ADBE Text Properties").property("ADBE Text Document").setValue(doc);
         var rect = layer.sourceRectAtTime(0, false);
         if (!(rect.width > 0 && rect.height > 0)) throw Error("Cannot measure this sample.");
@@ -904,13 +901,10 @@ function showPanel(root) {
     var navigation = windowRoot.add("group");
     navigation.orientation = "row";
     navigation.alignment = ["fill", "top"];
-    var container = windowRoot;
-    if (adobe) {
-        container = windowRoot.add("group");
-        container.orientation = "stack";
-        container.alignChildren = ["fill", "top"];
-        windowRoot.onResize = windowRoot.onResizing = function () { this.layout.resize(); };
-    }
+    var container = windowRoot.add("group");
+    container.orientation = "stack";
+    container.alignChildren = ["fill", "top"];
+    windowRoot.onResize = windowRoot.onResizing = function () { this.layout.resize(); };
     var pages = [];
     function selectPage(index) {
         for (var i = 0; i < pages.length; i++) {
@@ -939,8 +933,8 @@ function showPanel(root) {
     style.selection = 0;
     ui.add("statictext", undefined, "Duration (Auto or seconds)");
     var duration = ui.add("edittext", undefined, "Auto");
-    var families = /*WINDOWS_FAMILIES*/["Impact", "Georgia", "Arial Black", "Arial", "Consolas", "Verdana", "Trebuchet MS"]/*END_FAMILIES*/;
-    if (adobe) families = adobe.fonts(families);
+    var families = adobe.fonts([]);
+    if (!families.length) throw Error("No fonts available in After Effects.");
     ui.children[0].text = "GRISI MOTION    /    Search " + families.length + " fonts    /    Preview creates a composition";
     var count = ui.add("dropdownlist", undefined, ["1 font", "2 fonts", "3 fonts"]);
     count.selection = 0;
@@ -1056,9 +1050,10 @@ function showPanel(root) {
     var readEffects = effectsPanel(effects, button.onClick);
     updateFonts();
     selectPage(0);
-    if (!docked) { if (adobe) windowRoot.center(); windowRoot.show(); }
+    if (!docked) { windowRoot.center(); windowRoot.show(); }
     return windowRoot;
 }
 
+var adobe = afterEffectsAdapter();
 showPanel(root);
 })(this);

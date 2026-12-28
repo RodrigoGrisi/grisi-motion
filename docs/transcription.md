@@ -2,7 +2,7 @@
 
 Compose and Captions express different creative intentions. Keep mode selection explicit. Speech recognition can supply text and timing to either workflow.
 
-EffectCraft CLI 0.27.0 on Windows listed audio-to-keyframe conversion but no speech transcription command in the inspected command list. Audio level changes alone do not identify words. The JSX prototype reads pasted text only.
+The JSX panel reads pasted text only. No audio is extracted or transmitted.
 
 ## Proposed local experiment
 

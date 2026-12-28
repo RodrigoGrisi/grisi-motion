@@ -6,8 +6,8 @@ All implementation milestones are open. Versions are targets.
 
 - [x] Confirm the primary workflow for short text. Write → Choose → Generate.
 
-- [x] Review upstream guides and scripting source, document risks and propose acceptance tests.
-- [ ] Confirm owner decisions and record the exact EffectCraft build.
+- [x] Identify the Adobe JSX and ScriptUI integration path.
+- [ ] Record the After Effects 26.0 build and confirm the native panel smoke test.
 - [ ] In a disposable project prove panel input, accented text styling, measured centering, offset keys, save/reopen and one undo. Record failures before choosing fallbacks.
 
 ## 0.1.0 — MVP acceptance
@@ -25,7 +25,7 @@ Add Cinematic (slow eased movement), Technology (stepped digital rhythm) and Bau
 
 ## Future workflow extensions
 
-Plan long scripts, preview, saved presets and variations separately. For [SRT](examples/intro.srt), verify intervals [0,30) and [30,90) at 30 fps, preserve gaps and reject overlaps before mutation.
+Evaluate saved presets and variations. For [SRT](examples/intro.srt), verify intervals [0,30) and [30,90) at 30 fps, preserve gaps and reject overlaps before mutation.
 
 ## 1.0.0 — Stable release
 

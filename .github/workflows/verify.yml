@@ -12,4 +12,4 @@ jobs:
           node-version-file: .nvmrc
       - run: node --test tests/core.test.js
       - run: node scripts/build.js
-      - run: git ls-files --error-unmatch dist/GrisiMotion.jsx dist/GrisiMotion-AE.jsx && git diff --exit-code -- dist/GrisiMotion.jsx dist/GrisiMotion-AE.jsx
+      - run: git ls-files --error-unmatch dist/GrisiMotion-AE.jsx && git diff --exit-code -- dist/GrisiMotion-AE.jsx

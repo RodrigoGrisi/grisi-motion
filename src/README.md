@@ -1,12 +1,10 @@
-# Proposed source boundaries
+# Source boundaries
 
-The prototype currently groups planning and sizing in core.js, composition and keyframe writes in host.js and controls in panel.js. The directories below describe future extraction as the feature set grows.
+- core.js handles segmentation, timing, typography and layout.
+- captions.js parses subtitles and plans caption intervals.
+- motion.js computes animation tracks.
+- after-effects.js maps native font faces and property dimensions.
+- host.js creates compositions and applies edits through the Adobe scripting API.
+- panel.js builds the ScriptUI interface.
 
-- panel/ owns ScriptUI controls and messages.
-- core/ owns tokenization, automatic emphasis, timing and plan validation.
-- presets/ holds declarative style defaults.
-- layout/ consumes measured bounds.
-- motion/ produces property tracks.
-- host/ isolates EffectCraft calls, measurements and undo.
-
-The panel orchestrates these modules. Pure modules never access app, Window, files or the network. See [design](../PROJECT_CONTEXT.md).
+Use ExtendScript-compatible JavaScript in these modules. Edit the sources and run `node scripts/build.js` from the repository root. The panel and the development smoke script share the same modules.

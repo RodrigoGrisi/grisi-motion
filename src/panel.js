@@ -222,13 +222,10 @@ function showPanel(root) {
     var navigation = windowRoot.add("group");
     navigation.orientation = "row";
     navigation.alignment = ["fill", "top"];
-    var container = windowRoot;
-    if (adobe) {
-        container = windowRoot.add("group");
-        container.orientation = "stack";
-        container.alignChildren = ["fill", "top"];
-        windowRoot.onResize = windowRoot.onResizing = function () { this.layout.resize(); };
-    }
+    var container = windowRoot.add("group");
+    container.orientation = "stack";
+    container.alignChildren = ["fill", "top"];
+    windowRoot.onResize = windowRoot.onResizing = function () { this.layout.resize(); };
     var pages = [];
     function selectPage(index) {
         for (var i = 0; i < pages.length; i++) {
@@ -257,8 +254,8 @@ function showPanel(root) {
     style.selection = 0;
     ui.add("statictext", undefined, "Duration (Auto or seconds)");
     var duration = ui.add("edittext", undefined, "Auto");
-    var families = /*WINDOWS_FAMILIES*/["Impact", "Georgia", "Arial Black", "Arial", "Consolas", "Verdana", "Trebuchet MS"]/*END_FAMILIES*/;
-    if (adobe) families = adobe.fonts(families);
+    var families = adobe.fonts([]);
+    if (!families.length) throw Error("No fonts available in After Effects.");
     ui.children[0].text = "GRISI MOTION    /    Search " + families.length + " fonts    /    Preview creates a composition";
     var count = ui.add("dropdownlist", undefined, ["1 font", "2 fonts", "3 fonts"]);
     count.selection = 0;
@@ -374,6 +371,6 @@ function showPanel(root) {
     var readEffects = effectsPanel(effects, button.onClick);
     updateFonts();
     selectPage(0);
-    if (!docked) { if (adobe) windowRoot.center(); windowRoot.show(); }
+    if (!docked) { windowRoot.center(); windowRoot.show(); }
     return windowRoot;
 }
