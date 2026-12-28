@@ -49,6 +49,10 @@ Enable **Equal line width** to align both edges of the animated lines in each sc
 
 **ALL CAPS** is optional and independent in Compose and Captions. It uppercases generated text and the Compose font preview. The script and editable scene draft keep their original case.
 
+## Text colors
+
+In Compose, keep **Style colors** or select one color for all text, two for highlight and support, or three for highlight and alternating supports. Font count is independent. Choose a preset or type a HEX value such as #00CCFF. In Captions, colors cycle across successive cues. Default white retains the black outline.
+
 ## Review scene cuts
 
 Paste a script in **Compose**, open **Scenes** and click **Preview Scenes**. Edit the draft and click **Apply to Compose** to replace the input and switch to manual cuts. **Generate Motion** creates a new composition.

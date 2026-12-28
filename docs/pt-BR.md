@@ -49,6 +49,10 @@ Marque **Equal line width** para alinhar as duas bordas das linhas de cada cena.
 
 **ALL CAPS** é opcional e independente em Compose e Captions. Converte o texto gerado e a prévia de fontes para maiúsculas. O roteiro e o rascunho editável em Scenes preservam a escrita original.
 
+## Cores do texto
+
+Em Compose, mantenha **Style colors** ou escolha uma cor para tudo, duas para destaque e apoio ou três para destaque e dois apoios alternados. A quantidade de fontes é independente. Escolha uma cor da lista ou digite um código HEX como #00CCFF. Em Captions, as cores se alternam entre legendas consecutivas. O contorno continua preto.
+
 ## Revisar a divisão das cenas
 
 Cole o roteiro em **Compose**, abra **Scenes** e clique em **Preview Scenes**. Edite a prévia e clique em **Apply to Compose** para substituir o texto do painel e ativar os cortes manuais. **Generate Motion** cria uma nova composição.

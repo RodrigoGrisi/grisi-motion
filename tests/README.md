@@ -1,6 +1,6 @@
 # Verification strategy
 
-The current suite includes 19 unit tests. CLI checks cover scene previews, stale drafts, manual cuts and both caption modes against a synthetic 24 fps composition. Real video audio playback and desktop navigation layout still require manual checks.
+The current suite includes 20 unit tests. CLI checks cover scene previews, stale drafts, manual cuts and both caption modes against a synthetic 24 fps composition. Real video audio playback and desktop navigation layout still require manual checks.
 
 Run `scripts\verify.cmd` on Windows. Override NODE_EXE and EFFECTCRAFT_CLI for custom paths. For pure tests alone use `node --test tests/core.test.js`. GitHub Actions runs the pure tests and checks the committed bundle on Ubuntu. Host tests remain local.
 

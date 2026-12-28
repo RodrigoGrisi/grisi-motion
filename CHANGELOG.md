@@ -20,6 +20,8 @@
 
 ### Added
 
+- One to three text colors, visual swatches, presets and HEX input for motion and captions.
+
 - Independent ALL CAPS controls for motion and captions, preserving source text.
 
 - Scenes editor with editable cuts, Portuguese possessive grouping, bracketed scenes and literal input mode.
