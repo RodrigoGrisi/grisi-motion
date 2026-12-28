@@ -9,7 +9,9 @@ function captionCues(input, timed, duration, fps) {
     if (!text) throw Error("Paste captions first.");
     if (!timed) {
         if (text.indexOf("-->") >= 0) throw Error("Select SRT to use timestamps.");
-        var plan = planMotion(text, duration, "Minimal");
+        var options = sceneOptions();
+        options.literal = true;
+        var plan = planMotion(text, duration, "Minimal", null, false, false, options);
         return plan.blocks.map(function (block) {
             return {
                 text: block.words.map(function (word) { return word.text; }).join(" "),

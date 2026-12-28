@@ -5,12 +5,12 @@ var windowRoot = showPanel(root);
 var navigation = windowRoot.children[0];
 var panel = windowRoot.children[1];
 function checkPage(index) {
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < 4; i++) {
         check(windowRoot.children[i + 1].visible === (i === index), "page visibility " + i);
         check(navigation.children[i].enabled === (i !== index), "navigation state " + i);
     }
 }
-check(navigation.children.length === 3, "all navigation buttons");
+check(navigation.children.length === 4, "all navigation buttons");
 checkPage(0);
 var count = panel.children[4];
 for (var n = 0; n < 3; n++) {

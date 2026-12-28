@@ -36,7 +36,7 @@ function displayLines(words, separate) {
     return lines;
 }
 
-function splitScript(input, separate) {
+function automaticGroups(input, separate, options) {
     var lines = input.trim().split(/[\r\n]+/);
     var groups = [];
     var count = 0;
@@ -44,20 +44,41 @@ function splitScript(input, separate) {
         if (!lines[line].trim()) continue;
         var words = lines[line].trim().split(/\s+/);
         var units = displayLines(words, separate);
+        if (options.smart && !separate) {
+            for (var u = 0; u + 1 < units.length; u++) {
+                if (/^(?:d[ao]s?|de|para|com|n[ao]s?) (?:su[ao]s?|meu[s]?|minhas?|noss[ao]s?)$/i.test(units[u].text)) {
+                    var noun = units.splice(u + 1, 1)[0];
+                    units[u].text += " " + noun.text;
+                    units[u].count += noun.count;
+                    // Keep the noun and its possessive complement in the same scene.
+                    if (u && units[u - 1].count + units[u].count <= options.max)
+                        units[u - 1].linked = true;
+                }
+            }
+        }
         var first = 0;
         for (var i = 1; i <= units.length; i++) {
-            if (i < units.length && !/[.!?…]["'”)]?$/.test(units[i - 1].text)) continue;
+            if (i < units.length && !(options.punctuation && /[.!?…]["'”)]?$/.test(units[i - 1].text))) continue;
             while (first < i) {
                 var tokens = [];
                 var weight = 0;
-                var limit = i - first === 5 ? 3 : 4;
-                if (i - first === 4 && units[first].count === 2) limit = 2;
+                var limit = Math.min(4, options.max);
+                var goal = Math.min(options.max, Math.max(4, options.min));
                 while (first < i && tokens.length < limit) {
                     var unit = units[first];
-                    if (tokens.length && weight + unit.count > 4) break;
+                    var pair = unit.linked && first + 1 < i;
+                    var nextWeight = unit.count + (pair ? units[first + 1].count : 0);
+                    if (tokens.length && (weight + nextWeight > goal || (pair && tokens.length + 2 > limit))) break;
+                    if (tokens.length && weight >= options.min && options.avoidSingle &&
+                        first + 2 === i && units[first + 1].count === 1 &&
+                        (weight + nextWeight + 1 > goal || tokens.length + 2 > limit) && !pair) break;
                     tokens.push(unit.text);
                     weight += unit.count;
                     first++;
+                    if (pair) {
+                        tokens.push(units[first].text);
+                        weight += units[first++].count;
+                    }
                 }
                 count += weight;
                 groups.push({ paragraph: line, tokens: tokens, weight: Math.max(1, weight), pause: first === i ? 8 : 0 });
@@ -65,6 +86,67 @@ function splitScript(input, separate) {
         }
     }
     return { groups: groups, count: count };
+}
+
+function sceneOptions() {
+    return { smart: true, min: 2, max: 6, punctuation: true, avoidSingle: true, manual: false };
+}
+
+function splitScript(input, separate, settings) {
+    var options = settings || sceneOptions();
+    if (!(options.min >= 1 && options.max <= 6 && options.min <= options.max))
+        throw Error("Choose a minimum no higher than the maximum.");
+    if (options.literal) return automaticGroups(input, separate, options);
+    var groups = [];
+    var count = 0;
+    var paragraphs = input.trim().split(/\r\n?|\n/);
+    function add(text, locked, paragraph) {
+        if (!text.trim()) return;
+        if (!locked) {
+            var auto = automaticGroups(text, separate, options);
+            count += auto.count;
+            auto.groups.forEach(function (group) {
+                group.paragraph = paragraph;
+                groups.push(group);
+            });
+            return;
+        }
+        var units = displayLines(text.trim().split(/\s+/), separate);
+        var weight = 0;
+        var tokens = [];
+        // Keep explicit scenes intact, folding extra lines to fit the stack.
+        var stride = Math.ceil(units.length / 4);
+        for (var i = 0; i < units.length; i++) {
+            if (i % stride === 0) tokens.push(units[i].text);
+            else tokens[tokens.length - 1] += " " + units[i].text;
+            weight += units[i].count;
+        }
+        count += weight;
+        groups.push({ paragraph: paragraph, tokens: tokens, weight: Math.max(1, weight), pause: 8 });
+    }
+    paragraphs.forEach(function (line, paragraph) {
+        if (!line.trim()) return;
+        var manual = options.manual || line.indexOf("|") >= 0;
+        line.split("|").forEach(function (part) {
+            if (!part.trim() || /[\[\]]/.test(part.replace(/\[[^\[\]]+\]/g, "")) || /\[\s*\]/.test(part))
+                throw Error("Check empty scenes or brackets on line " + (paragraph + 1) + ".");
+            if (manual) {
+                add(part.replace(/[\[\]]/g, ""), true, paragraph);
+                return;
+            }
+            part.split(/(\[[^\]]+\][.,!?;:…]*)/).forEach(function (piece) {
+                add(piece.replace(/[\[\]]/g, ""), piece.charAt(0) === "[", paragraph);
+            });
+        });
+    });
+    return { groups: groups, count: count };
+}
+
+function scenePreview(script) {
+    return script.groups.map(function (group, index) {
+        var separator = !index ? "" : group.paragraph === script.groups[index - 1].paragraph ? " | " : "\n";
+        return separator + group.tokens.join(" ").replace(/\s+([.,!?;:…]+)/g, "$1");
+    }).join("");
 }
 
 function readingTime(script) {
@@ -80,8 +162,8 @@ function readingTime(script) {
     return { hold: hold, minimum: minimum, suggested: Math.max(150, suggested) };
 }
 
-function planMotion(input, seconds, style, fonts, separate, equalWidth) {
-    var script = splitScript(input, separate);
+function planMotion(input, seconds, style, fonts, separate, equalWidth, settings) {
+    var script = splitScript(input, separate, settings);
     if (!script.groups.length) throw Error("Enter a script.");
     var timing = readingTime(script);
     var value = String(seconds).trim().replace(",", ".").toLowerCase();

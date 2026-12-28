@@ -1,3 +1,74 @@
+function sceneEditor(page, input, separate, goBack) {
+    page.orientation = "column";
+    page.alignChildren = ["fill", "top"];
+    var mode = page.add("dropdownlist", undefined, ["Smart grouping", "Manual scenes", "Literal text"]);
+    mode.selection = 0;
+    var row = page.add("group");
+    function limit(label, value) {
+        row.add("statictext", undefined, label);
+        var control = row.add("dropdownlist", undefined, ["1", "2", "3", "4", "5", "6"]);
+        control.selection = value - 1;
+        return control;
+    }
+    var min = limit("Min words", 2);
+    var max = limit("Max words", 6);
+    var punctuation = page.add("checkbox", undefined, "Break at sentence endings");
+    var avoid = page.add("checkbox", undefined, "Avoid isolated words");
+    punctuation.value = avoid.value = true;
+    page.add("statictext", undefined, "[phrase] locks a scene. Use | for exact cuts.");
+    var actions = page.add("group");
+    var preview = actions.add("button", undefined, "Preview Scenes");
+    var apply = actions.add("button", undefined, "Apply to Compose");
+    var status = page.add("statictext", undefined, "Preview, edit cuts below, then apply.");
+    var draft = page.add("edittext", undefined, "", { multiline: true });
+    draft.preferredSize = [320, 230];
+    var original;
+    function settings() {
+        var automatic = mode.selection.index === 0;
+        return { smart: automatic, manual: mode.selection.index === 1, literal: mode.selection.index === 2,
+            min: automatic ? Number(min.selection.text) : 2, max: automatic ? Number(max.selection.text) : 4,
+            punctuation: punctuation.value, avoidSingle: avoid.value };
+    }
+    function changed() {
+        row.enabled = mode.selection.index === 0;
+        punctuation.enabled = avoid.enabled = mode.selection.index !== 1;
+        input.onChanging();
+        apply.enabled = false;
+        status.text = "Refresh preview to review changes.";
+    }
+    mode.onChange = min.onChange = max.onChange = changed;
+    punctuation.onClick = avoid.onClick = changed;
+    apply.enabled = false;
+    preview.onClick = function () {
+        try {
+            var options = settings();
+            var script = splitScript(input.text, separate.value, options);
+            if (!script.groups.length) throw Error("Enter text in Compose first.");
+            original = input.text;
+            draft.text = scenePreview(script);
+            status.text = script.groups.length + " scenes / " + (options.literal ? "Literal preview only" : "Apply switches to Manual scenes");
+            apply.enabled = !options.literal;
+        } catch (error) {
+            apply.enabled = false;
+            status.text = error.message;
+        }
+    };
+    apply.onClick = function () {
+        try {
+            if (original !== input.text) throw Error("Compose changed. Refresh preview first.");
+            var options = settings();
+            options.manual = true;
+            var script = splitScript(draft.text, separate.value, options);
+            if (!script.groups.length) throw Error("Enter at least one scene.");
+            input.text = draft.text;
+            mode.selection = 1;
+            changed();
+            goBack();
+        } catch (error) { status.text = error.message; }
+    };
+    return settings;
+}
+
 function captionsPanel(tab, families, stopPreview) {
     tab.orientation = "column";
     tab.alignChildren = ["fill", "top"];
@@ -186,8 +257,11 @@ function showPanel(root) {
     // Keep the growing multiline control last so it cannot cover settings.
     var input = ui.add("edittext", undefined, "", { multiline: true });
     input.preferredSize = [280, 240];
+    var getSettings = sceneEditor(addPage("Scenes"), input, separate, function () { selectPage(0); });
     input.onChanging = function () {
-        var script = splitScript(input.text, separate.value);
+        var script;
+        try { script = splitScript(input.text, separate.value, getSettings()); }
+        catch (error) { summary.text = error.message; return; }
         summary.text = "Script  /  " + script.count + " words  /  " + script.groups.length +
             " scenes  /  Auto: " + (script.count ? (readingTime(script).suggested / 30).toFixed(1) : "0") + " s";
     };
@@ -201,7 +275,7 @@ function showPanel(root) {
                 chosen.push(selectors[j].selection.text);
             }
             stopPreview();
-            var plan = planMotion(input.text, duration.text, style.selection.text, chosen, separate.value, equalWidth.value);
+            var plan = planMotion(input.text, duration.text, style.selection.text, chosen, separate.value, equalWidth.value, getSettings());
             plan.effects = readEffects();
             generateMotion(plan);
         } catch (error) {
