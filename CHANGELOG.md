@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- Create text layers before applying styles through Source Text in motion, captions and font previews.
+
 - Move Compose, Effects and Captions into a dedicated navigation row to avoid overlapping docked tab headers.
 
 ### Changed

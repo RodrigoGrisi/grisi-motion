@@ -10,7 +10,7 @@ In a disposable project, open the installed panel, generate an accented phrase, 
 
 Run `node --test tests/core.test.js` and `node scripts/build.js` at the repository root. Windows users can run `scripts\verify.cmd` for both. Set NODE_EXE to override the Node executable.
 
-The tests cover timing, typography, scene cuts, Portuguese grouping, SRT parsing, colors, effect tracks, mocked Adobe properties and planning without modern collection helpers. CI rebuilds the tracked panel and checks for differences. It does not launch Adobe software.
+The tests cover timing, typography, scene cuts, Portuguese grouping, SRT parsing, colors, effect tracks, mocked layer-bound Source Text and transform properties and planning without modern collection helpers. CI rebuilds the tracked panel and checks for differences. It does not launch Adobe software.
 
 ## Release evidence
 

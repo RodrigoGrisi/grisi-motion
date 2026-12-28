@@ -492,9 +492,27 @@ function transformGroup(layer) {
     var group = layer.property("ADBE Transform Group");
     return adobe.transform(group);
 }
-function addStyledText(comp, doc) {
+// Read the document from Source Text so its style setters have a layer context.
+function styleLayer(layer, text, family, size, color, outline) {
+    var source = layer.property("ADBE Text Properties").property("ADBE Text Document");
+    var doc = source.value;
+    doc.text = text;
     adobe.prepare(doc);
-    return comp.layers.addText(doc);
+    doc.font = adobe.fontName(family);
+    doc.fontSize = size;
+    doc.fillColor = color;
+    doc.applyStroke = !!outline;
+    if (outline) {
+        doc.strokeColor = [0, 0, 0];
+        doc.strokeWidth = size * 0.065;
+    }
+    source.setValue(doc);
+}
+
+function addStyledText(comp, text, family, size, color, outline) {
+    var layer = comp.layers.addText(text);
+    styleLayer(layer, text, family, size, color, outline);
+    return layer;
 }
 
 function generateCaptions(input, timed, font, bottom, allCaps, colors) {
@@ -510,14 +528,9 @@ function generateCaptions(input, timed, font, bottom, allCaps, colors) {
         comp.layers.add(video);
         for (var i = 0; i < cues.length; i++) {
             var cue = cues[i];
-            var doc = new TextDocument(captionLines(displayCase(cue.text, allCaps)).replace(/\n/g, "\r"));
-            doc.font = adobe.fontName(font);
-            doc.fontSize = Math.min(w * 0.069, h * 0.075);
-            doc.fillColor = colors && colors.length ? colors[i % colors.length] : [1, 1, 1];
-            doc.applyStroke = true;
-            doc.strokeColor = [0, 0, 0];
-            doc.strokeWidth = doc.fontSize * 0.065;
-            var layer = addStyledText(comp, doc);
+            var text = captionLines(displayCase(cue.text, allCaps)).replace(/\n/g, "\r");
+            var layer = addStyledText(comp, text, font, Math.min(w * 0.069, h * 0.075),
+                colors && colors.length ? colors[i % colors.length] : [1, 1, 1], true);
             layer.inPoint = cue.start;
             layer.outPoint = cue.end;
             var rect = layer.sourceRectAtTime(cue.start, false);
@@ -591,11 +604,8 @@ function addBlock(comp, block, plan) {
     var layers = [];
     for (var i = 0; i < block.words.length; i++) {
         var word = block.words[i];
-        var doc = new TextDocument(displayCase(word.text, plan.allCaps));
-        doc.fontSize = 192;
-        doc.font = adobe.fontName(plan.fonts[word.role]);
-        doc.fillColor = motionColor(plan.colors, word.role, viral);
-        var layer = addStyledText(comp, doc);
+        var layer = addStyledText(comp, displayCase(word.text, plan.allCaps),
+            plan.fonts[word.role], 192, motionColor(plan.colors, word.role, viral), false);
         layer.inPoint = word.start / 30;
         layer.outPoint = block.end / 30;
         layers.push(layer);
@@ -658,12 +668,7 @@ function renderFontPreview(state, family, sample, color) {
         var layer = state.layer;
         if (comp.name !== state.name || comp.numLayers !== 1 || layer.name !== state.name ||
             comp.layer(1).id !== layer.id) throw Error("Preview changed. Reopen the panel to preview again.");
-        var doc = new TextDocument(sample);
-        doc.font = adobe.fontName(family);
-        doc.fontSize = 120;
-        doc.fillColor = color || [1, 1, 1];
-        adobe.prepare(doc);
-        layer.property("ADBE Text Properties").property("ADBE Text Document").setValue(doc);
+        styleLayer(layer, sample, family, 120, color || [1, 1, 1], false);
         var rect = layer.sourceRectAtTime(0, false);
         if (!(rect.width > 0 && rect.height > 0)) throw Error("Cannot measure this sample.");
         var scale = Math.min(100, 148000 / rect.width, 18000 / rect.height);

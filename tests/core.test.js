@@ -3,6 +3,36 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const core = {};
+test("motion, captions and preview style the layer's own Source Text document", () => {
+    const env = { ParagraphJustification: { CENTER_JUSTIFY: 2 } };
+    for (const file of ["after-effects", "host"]) {
+        vm.runInNewContext(fs.readFileSync("src/" + file + ".js", "utf8"), env);
+    }
+    env.adobe = env.afterEffectsAdapter();
+    const writes = [];
+    const comp = { layers: { addText(text) {
+        assert.equal(typeof text, "string");
+        const doc = {text};
+        const source = {value: doc, setValue(value) {
+            assert.equal(value, doc);
+            writes.push({...value});
+        }};
+        return {property(group) {
+            assert.equal(group, "ADBE Text Properties");
+            return {property(name) {
+                assert.equal(name, "ADBE Text Document");
+                return source;
+            }};
+        }};
+    }}};
+    const layer = env.addStyledText(comp, "Ação", "Georgia", 192, [1,1,1], false);
+    env.styleLayer(layer, "Prévia", "Impact", 120, [1,0,0], false);
+    env.addStyledText(comp, "Título", "Georgia", 60, [1,1,1], true);
+    assert.deepEqual(writes.map(d => [d.text, d.font, d.applyStroke]), [
+        ["Ação", "Georgia", false], ["Prévia", "Impact", false], ["Título", "Georgia", true]
+    ]);
+    assert.ok(Math.abs(writes[2].strokeWidth - 3.9) < 1e-6);
+});
 test("Adobe adapter maps faces to PostScript names and matches property dimensions", () => {
     const env = { app: { fonts: { allFonts: [[
         {fullName: "Sample Bold", postScriptName: "Sample-Bold"},
