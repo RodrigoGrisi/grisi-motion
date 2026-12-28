@@ -1,7 +1,8 @@
 function check(ok, message) {
     if (!ok) throw Error(message);
 }
-var panel = showPanel(root);
+var tabs = showPanel(root);
+var panel = tabs.children[0];
 var count = panel.children[4];
 for (var n = 0; n < 3; n++) {
     count.selection = n;
@@ -80,5 +81,18 @@ for (var row = 1; row <= 4; row++) {
     if (row === 1) firstWidth = width;
     check(Math.abs(width - firstWidth) < 1 && finalSize[0] === finalSize[1], "uniform width");
     check(transform.property("ADBE Position").keyValue(3)[0] === 540, "centered line");
+}
+var fx = tabs.children[1];
+tabs.selection = fx;
+for (var mix = 0; mix < 3; mix++) {
+    fx.children[2].children[mix].onClick();
+    fx.children[13].onClick();
+    var result = app.project.activeItem;
+    check(result.id !== poster.id && result.numLayers === 4, "effects generation");
+    result.name = ["Punch", "Editorial", "Signal"][mix];
+    var props = result.layer(1).property("ADBE Transform Group");
+    check(props.property("ADBE Position").numKeys === [3,5,5][mix], "position mix " + mix);
+    check(props.property("ADBE Scale").numKeys === [5,0,2][mix], "scale mix " + mix);
+    check(props.property("ADBE Opacity").numKeys === [2,4,0][mix], "opacity mix " + mix);
 }
 writeLn("Grisi Motion smoke passed");

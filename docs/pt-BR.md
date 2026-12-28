@@ -41,6 +41,10 @@ Por padrão, **um plano de ação!** vira duas linhas, **um plano** e **de açã
 
 Marque **Equal line width** para alinhar as duas bordas das linhas de cada cena. As linhas curtas crescem proporcionalmente. Para obter quatro linhas com **Não deixe que esses**, marque também **Separate short words and punctuation**.
 
+## Combinar efeitos
+
+Escreva o roteiro e escolha a tipografia em **Compose**. Em **Effects**, escolha Punch (impacto e redução), Editorial (lados alternados e saída para cima) ou Signal (deslocamentos horizontais rápidos). Ajuste movimento, escala, velocidade da entrada, saída e fade. Alterar um controle ativa a combinação para todas as cenas. Desmarque **Use custom effects** para recuperar a animação original de Viral ou Minimal. Gere por qualquer aba.
+
 ## Fontes do Windows e prévia
 
 O painel portátil inclui sete opções. Para listar as fontes locais, extraia o ZIP do repositório, execute `scripts\windows-fonts.cmd` e instale o arquivo gerado em `dist/windows/GrisiMotion.jsx`. Repita após instalar novas fontes. O utilitário usa o PowerShell e o System.Drawing para incluir somente os nomes das famílias. Algumas podem não estar disponíveis no EffectCraft.

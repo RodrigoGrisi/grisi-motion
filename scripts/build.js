@@ -1,5 +1,5 @@
 const fs = require("node:fs");
-const source = ["core", "host", "panel"].map(name =>
+const source = ["core", "motion", "host", "panel"].map(name =>
     fs.readFileSync("src/" + name + ".js", "utf8").replace(/\r\n/g, "\n")
 ).join("\n");
 fs.mkdirSync("dist", { recursive: true });

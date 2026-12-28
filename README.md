@@ -39,6 +39,10 @@ By default, Portuguese connectors stay with the next word and trailing punctuati
 
 Enable **Equal line width** to align both edges of the animated lines in each scene. Shorter lines grow proportionally. For four separate lines with **Não deixe que esses**, also enable **Separate short words and punctuation**.
 
+## Mix effects
+
+Enter text and choose typography in **Compose**. In **Effects**, pick Punch (pop and shrink), Editorial (alternating sides and lift) or Signal (quick horizontal shifts). Adjust movement, scale, entrance speed, exit and fade independently. Selecting a mix or changing a setting enables custom effects for every scene. Uncheck **Use custom effects** to restore the original Viral or Minimal animation. Generate from either tab. Digital shift is a motion effect and does not distort pixels.
+
 ## Windows fonts and preview
 
 The portable panel includes seven choices. For a local list, extract the repository ZIP and run `scripts\windows-fonts.cmd` on Windows. Install the generated `dist/windows/GrisiMotion.jsx` instead. Repeat after installing new fonts. The helper uses Windows PowerShell and System.Drawing to embed family names only. The list may differ from the fonts EffectCraft can render.

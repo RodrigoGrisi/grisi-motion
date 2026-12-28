@@ -30,6 +30,21 @@ function animateWord(layer, word, end, layout, target, viral, nextStart) {
     opacity.setValueAtTime(crest, 100);
 }
 
+function applyEffects(layer, word, end, layout, target, index, fx) {
+    var tracks = effectTracks(word.start, end, layout, target, index, fx);
+    var group = layer.property("ADBE Transform Group");
+    group.property("ADBE Anchor Point").setValue(layout.anchor);
+    function write(name, keys, fallback) {
+        var prop = group.property(name);
+        if (!keys.length) prop.setValue(fallback);
+        for (var i = 0; i < keys.length; i++)
+            prop.setValueAtTime(keys[i][0] / 30, keys[i][1]);
+    }
+    write("ADBE Position", tracks.position, target);
+    write("ADBE Scale", tracks.scale, [layout.size, layout.size, 100]);
+    write("ADBE Opacity", tracks.opacity, 100);
+}
+
 function addBlock(comp, block, plan) {
     var viral = plan.style === "Viral";
     var layouts = [];
@@ -48,9 +63,16 @@ function addBlock(comp, block, plan) {
         layouts.push(plan.equalWidth ? rect : fitWord(rect, word.role));
     }
     if (plan.equalWidth) layouts = fitEqualWidth(layouts);
-    for (var j = 0; j < layers.length; j++)
-        animateWord(layers[j], block.words[j], block.end, layouts[j], stackWords(layouts, j, plan.longScript, plan.equalWidth), viral,
-            !plan.equalWidth && !plan.longScript && j === 0 && layers.length > 1 ? block.words[1].start : undefined);
+    for (var j = 0; j < layers.length; j++) {
+        var target = stackWords(layouts, j, plan.longScript, plan.equalWidth);
+        if (plan.effects) {
+            applyEffects(layers[j], block.words[j], block.end, layouts[j], target, j, plan.effects);
+        } else {
+            var opening = !plan.equalWidth && !plan.longScript && j === 0 && layers.length > 1;
+            animateWord(layers[j], block.words[j], block.end, layouts[j], target, viral,
+                opening ? block.words[1].start : undefined);
+        }
+    }
 }
 
 function generateMotion(plan) {

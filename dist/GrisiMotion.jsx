@@ -207,6 +207,58 @@ function matchingFonts(families, query) {
     });
 }
 
+// Frames are local to the composition containing this word.
+function effectTracks(start, end, layout, target, index, fx) {
+    var duration = { Fast: 6, Medium: 9, Smooth: 14 }[fx.speed];
+    var exit = fx.exit === "Cut" ? 0 : Math.min(7, Math.floor((end - start) / 4));
+    var span = Math.min(duration, end - start - exit - 4);
+    var peak = start + Math.round(span * 0.6);
+    var finish = start + span;
+    var x = target[0], y = target[1], size = layout.size;
+    var dir = index % 2 ? 1 : -1;
+    var tracks = { position: [], scale: [], opacity: [] };
+    function move(frame, dx, dy) {
+        var half = layout.width / 2;
+        var px = Math.min(972 - half, Math.max(108 + half, x + dx));
+        var py = Math.min(1440 - layout.height / 2, Math.max(288 + layout.height / 2, y + dy));
+        tracks.position.push([frame, [px, py, 0]]);
+    }
+    function zoom(frame, factor) {
+        tracks.scale.push([frame, [size * factor, size * factor, 100]]);
+    }
+    if (fx.move === "Digital shift") {
+        move(start, dir * 30, 0);
+        move(start + 1, -dir * 20, 0);
+        move(start + 2, dir * 12, 0);
+        move(start + 3, -dir * 6, 0);
+    } else if (fx.move !== "Still") {
+        var dx = fx.move === "Alternate sides" ? dir * 100 : 0;
+        var dy = fx.move === "Rise" ? 56 : 0;
+        move(start, dx, dy);
+        move(peak, dx * 0.1, dy * 0.1);
+    }
+    if (tracks.position.length) move(finish, 0, 0);
+    if (fx.scale !== "None") {
+        zoom(start, fx.scale === "Pop" ? 0.55 : 0.84);
+        if (fx.scale === "Pop") zoom(peak, 1.06);
+        zoom(finish, 1);
+    }
+    if (fx.fade) tracks.opacity.push([start, 0], [peak, 100]);
+    if (exit) {
+        var out = end - 1 - exit;
+        tracks.opacity.push([out, 100], [end - 1, 0]);
+        if (fx.exit === "Lift + fade") {
+            move(out, 0, 0);
+            move(end - 1, 0, -32);
+        }
+        if (fx.exit === "Shrink + fade") {
+            zoom(out, 1);
+            zoom(end - 1, 0.8);
+        }
+    }
+    return tracks;
+}
+
 function animateWord(layer, word, end, layout, target, viral, nextStart) {
     var start = word.start / 30;
     var span = Math.min(viral ? 8 : 12, end - word.start - 1);
@@ -239,6 +291,21 @@ function animateWord(layer, word, end, layout, target, viral, nextStart) {
     opacity.setValueAtTime(crest, 100);
 }
 
+function applyEffects(layer, word, end, layout, target, index, fx) {
+    var tracks = effectTracks(word.start, end, layout, target, index, fx);
+    var group = layer.property("ADBE Transform Group");
+    group.property("ADBE Anchor Point").setValue(layout.anchor);
+    function write(name, keys, fallback) {
+        var prop = group.property(name);
+        if (!keys.length) prop.setValue(fallback);
+        for (var i = 0; i < keys.length; i++)
+            prop.setValueAtTime(keys[i][0] / 30, keys[i][1]);
+    }
+    write("ADBE Position", tracks.position, target);
+    write("ADBE Scale", tracks.scale, [layout.size, layout.size, 100]);
+    write("ADBE Opacity", tracks.opacity, 100);
+}
+
 function addBlock(comp, block, plan) {
     var viral = plan.style === "Viral";
     var layouts = [];
@@ -257,9 +324,16 @@ function addBlock(comp, block, plan) {
         layouts.push(plan.equalWidth ? rect : fitWord(rect, word.role));
     }
     if (plan.equalWidth) layouts = fitEqualWidth(layouts);
-    for (var j = 0; j < layers.length; j++)
-        animateWord(layers[j], block.words[j], block.end, layouts[j], stackWords(layouts, j, plan.longScript, plan.equalWidth), viral,
-            !plan.equalWidth && !plan.longScript && j === 0 && layers.length > 1 ? block.words[1].start : undefined);
+    for (var j = 0; j < layers.length; j++) {
+        var target = stackWords(layouts, j, plan.longScript, plan.equalWidth);
+        if (plan.effects) {
+            applyEffects(layers[j], block.words[j], block.end, layouts[j], target, j, plan.effects);
+        } else {
+            var opening = !plan.equalWidth && !plan.longScript && j === 0 && layers.length > 1;
+            animateWord(layers[j], block.words[j], block.end, layouts[j], target, viral,
+                opening ? block.words[1].start : undefined);
+        }
+    }
 }
 
 function generateMotion(plan) {
@@ -324,9 +398,62 @@ function renderFontPreview(state, family, sample) {
     }
 }
 
+function effectsPanel(tab, generate) {
+    tab.orientation = "column";
+    tab.alignChildren = ["fill", "top"];
+    var enabled = tab.add("checkbox", undefined, "Use custom effects");
+    enabled.value = false;
+    var recipes = {
+        "Punch": ["Rise", "Pop", "Fast", "Shrink + fade", false],
+        "Editorial": ["Alternate sides", "None", "Smooth", "Lift + fade", true],
+        "Signal": ["Digital shift", "Zoom", "Fast", "Cut", false]
+    };
+    tab.add("statictext", undefined, "Start with a mix or adjust any setting below");
+    var buttons = tab.add("group");
+    function activate() { enabled.value = true; }
+    function menu(label, items) {
+        tab.add("statictext", undefined, label);
+        var control = tab.add("dropdownlist", undefined, items);
+        control.selection = 0;
+        control.onChange = activate;
+        return control;
+    }
+    var move = menu("Movement", ["Rise", "Alternate sides", "Digital shift", "Still"]);
+    var scale = menu("Scale", ["Pop", "Zoom", "None"]);
+    var speed = menu("Entrance speed", ["Fast", "Medium", "Smooth"]);
+    var exit = menu("Exit", ["Cut", "Fade", "Lift + fade", "Shrink + fade"]);
+    var fade = tab.add("checkbox", undefined, "Fade in");
+    fade.value = true;
+    fade.onClick = activate;
+    Object.keys(recipes).forEach(function (name) {
+        buttons.add("button", undefined, name).onClick = function () {
+            var options = recipes[name];
+            [move, scale, speed, exit].forEach(function (control, i) {
+                control.selection = control.find(options[i]);
+            });
+            fade.value = options[4];
+            activate();
+        };
+    });
+    tab.add("statictext", undefined, "Uncheck custom effects to restore the style animation.");
+    tab.add("button", undefined, "Generate Motion").onClick = generate;
+    return function () {
+        if (!enabled.value) return null;
+        return { move: move.selection.text, scale: scale.selection.text,
+            speed: speed.selection.text, exit: exit.selection.text, fade: fade.value };
+    };
+}
+
 function showPanel(root) {
     var docked = root instanceof Panel;
-    var ui = docked ? root : new Window("palette", "Grisi Motion");
+    var windowRoot = docked ? root : new Window("palette", "Grisi Motion");
+    windowRoot.orientation = "column";
+    windowRoot.alignChildren = ["fill", "top"];
+    var tabs = windowRoot.add("tabbedpanel");
+    tabs.alignment = ["fill", "top"];
+    var ui = tabs.add("tab", undefined, "Compose");
+    var effects = tabs.add("tab", undefined, "Effects");
+    tabs.selection = ui;
     ui.orientation = "column";
     ui.alignChildren = ["fill", "top"];
     ui.add("statictext", undefined, "GRISI MOTION    /    Grisicode");
@@ -399,7 +526,7 @@ function showPanel(root) {
         rows[0].children[0].text = n === 1 ? "All words" : "Highlight";
         rows[1].children[0].text = n === 2 ? "Support" : "Support 1";
         for (var j = 1; j < rows.length; j++) rows[j].visible = j < n;
-        ui.layout.layout(true);
+        windowRoot.layout.layout(true);
     }
     count.onChange = updateFonts;
     var separate = ui.add("checkbox", undefined, "Separate short words and punctuation");
@@ -426,14 +553,17 @@ function showPanel(root) {
                 chosen.push(selectors[j].selection.text);
             }
             stopPreview();
-            generateMotion(planMotion(input.text, duration.text, style.selection.text, chosen, separate.value, equalWidth.value));
+            var plan = planMotion(input.text, duration.text, style.selection.text, chosen, separate.value, equalWidth.value);
+            plan.effects = readEffects();
+            generateMotion(plan);
         } catch (error) {
             alert(error.message);
         }
     };
+    var readEffects = effectsPanel(effects, button.onClick);
     updateFonts();
-    if (!docked) ui.show();
-    return ui;
+    if (!docked) windowRoot.show();
+    return tabs;
 }
 
 showPanel(root);

@@ -1,6 +1,59 @@
+function effectsPanel(tab, generate) {
+    tab.orientation = "column";
+    tab.alignChildren = ["fill", "top"];
+    var enabled = tab.add("checkbox", undefined, "Use custom effects");
+    enabled.value = false;
+    var recipes = {
+        "Punch": ["Rise", "Pop", "Fast", "Shrink + fade", false],
+        "Editorial": ["Alternate sides", "None", "Smooth", "Lift + fade", true],
+        "Signal": ["Digital shift", "Zoom", "Fast", "Cut", false]
+    };
+    tab.add("statictext", undefined, "Start with a mix or adjust any setting below");
+    var buttons = tab.add("group");
+    function activate() { enabled.value = true; }
+    function menu(label, items) {
+        tab.add("statictext", undefined, label);
+        var control = tab.add("dropdownlist", undefined, items);
+        control.selection = 0;
+        control.onChange = activate;
+        return control;
+    }
+    var move = menu("Movement", ["Rise", "Alternate sides", "Digital shift", "Still"]);
+    var scale = menu("Scale", ["Pop", "Zoom", "None"]);
+    var speed = menu("Entrance speed", ["Fast", "Medium", "Smooth"]);
+    var exit = menu("Exit", ["Cut", "Fade", "Lift + fade", "Shrink + fade"]);
+    var fade = tab.add("checkbox", undefined, "Fade in");
+    fade.value = true;
+    fade.onClick = activate;
+    Object.keys(recipes).forEach(function (name) {
+        buttons.add("button", undefined, name).onClick = function () {
+            var options = recipes[name];
+            [move, scale, speed, exit].forEach(function (control, i) {
+                control.selection = control.find(options[i]);
+            });
+            fade.value = options[4];
+            activate();
+        };
+    });
+    tab.add("statictext", undefined, "Uncheck custom effects to restore the style animation.");
+    tab.add("button", undefined, "Generate Motion").onClick = generate;
+    return function () {
+        if (!enabled.value) return null;
+        return { move: move.selection.text, scale: scale.selection.text,
+            speed: speed.selection.text, exit: exit.selection.text, fade: fade.value };
+    };
+}
+
 function showPanel(root) {
     var docked = root instanceof Panel;
-    var ui = docked ? root : new Window("palette", "Grisi Motion");
+    var windowRoot = docked ? root : new Window("palette", "Grisi Motion");
+    windowRoot.orientation = "column";
+    windowRoot.alignChildren = ["fill", "top"];
+    var tabs = windowRoot.add("tabbedpanel");
+    tabs.alignment = ["fill", "top"];
+    var ui = tabs.add("tab", undefined, "Compose");
+    var effects = tabs.add("tab", undefined, "Effects");
+    tabs.selection = ui;
     ui.orientation = "column";
     ui.alignChildren = ["fill", "top"];
     ui.add("statictext", undefined, "GRISI MOTION    /    Grisicode");
@@ -73,7 +126,7 @@ function showPanel(root) {
         rows[0].children[0].text = n === 1 ? "All words" : "Highlight";
         rows[1].children[0].text = n === 2 ? "Support" : "Support 1";
         for (var j = 1; j < rows.length; j++) rows[j].visible = j < n;
-        ui.layout.layout(true);
+        windowRoot.layout.layout(true);
     }
     count.onChange = updateFonts;
     var separate = ui.add("checkbox", undefined, "Separate short words and punctuation");
@@ -100,12 +153,15 @@ function showPanel(root) {
                 chosen.push(selectors[j].selection.text);
             }
             stopPreview();
-            generateMotion(planMotion(input.text, duration.text, style.selection.text, chosen, separate.value, equalWidth.value));
+            var plan = planMotion(input.text, duration.text, style.selection.text, chosen, separate.value, equalWidth.value);
+            plan.effects = readEffects();
+            generateMotion(plan);
         } catch (error) {
             alert(error.message);
         }
     };
+    var readEffects = effectsPanel(effects, button.onClick);
     updateFonts();
-    if (!docked) ui.show();
-    return ui;
+    if (!docked) windowRoot.show();
+    return tabs;
 }

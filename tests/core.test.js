@@ -126,3 +126,26 @@ test("equal-width stacks preserve aspect ratios and reserve space for motion", (
     }
     assert.throws(() => core.fitEqualWidth([{width: 0, height: 50}]));
 });
+
+test("all custom effect mixes keep ordered keys inside short and long layers", () => {
+    const motion = {};
+    vm.runInNewContext(fs.readFileSync("src/motion.js", "utf8"), motion);
+    for (const move of ["Rise", "Alternate sides", "Digital shift", "Still"])
+    for (const scale of ["Pop", "Zoom", "None"])
+    for (const exit of ["Cut", "Fade", "Lift + fade", "Shrink + fade"])
+    for (const speed of ["Fast", "Medium", "Smooth"])
+    for (const fade of [true, false])
+    for (const length of [18, 90]) {
+        const tracks = motion.effectTracks(50, 50 + length, {width:810, height:210, size:80},
+            [540, 864, 0], 1, {move, scale, exit, speed, fade});
+        for (const keys of Object.values(tracks)) {
+            let previous = 49;
+            for (const [frame] of keys) {
+                assert.ok(Number.isInteger(frame) && frame > previous && frame < 50 + length);
+                previous = frame;
+            }
+        }
+        if (exit !== "Cut") assert.equal(tracks.opacity.at(-1)[1], 0);
+        if (!fade && exit === "Cut") assert.equal(tracks.opacity.length, 0);
+    }
+});

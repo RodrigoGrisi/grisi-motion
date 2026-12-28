@@ -16,6 +16,8 @@
 
 ### Added
 
+- Compose and Effects tabs with three editable mixes, independent movement, scale, speed, fade and exit controls.
+
 - Optional equal line widths per scene with proportional scaling.
 
 - Searchable font menus, optional Windows family discovery and live sample composition in the viewer.
